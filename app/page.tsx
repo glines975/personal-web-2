@@ -262,14 +262,6 @@ function Portal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // 每次回到地图都重播 0.6s 的清晰化（首挂载沿用原 2.4s 完整进场）。
-  useEffect(() => {
-    if (view !== "map") return;
-    setTransitionComplete(false);
-    const t = window.setTimeout(() => setTransitionComplete(true), 600);
-    return () => window.clearTimeout(t);
-  }, [view]);
-
   return (
     <main className="portal portal-intro" aria-label="开场">
       <div className="intro-stage">
@@ -327,26 +319,91 @@ const mapCastles = [
   },
 ] as const;
 
-/* portfolio cover1–5 share one 3508×3000 canvas; transparent gaps + left-on-top z-order
-   recreate portfolio cover.png. Hit strips are the exclusive visible columns L→R.
-   cover6.jpg sits behind as the archive backdrop (2000×1710, lighter than the png). */
-const folderAssetVersion = "20260918b";
-const folderBackdropSrc = `/portfolio cover6.jpg?v=${folderAssetVersion}`;
-const folderThemes = [
-  { src: `/portfolio cover1.png?v=${folderAssetVersion}`, label: "ARCHIVE LOG", ink: "#4c2b21", hit: { left: "0%", width: "19.5%" } },
-  { src: `/portfolio cover2.png?v=${folderAssetVersion}`, label: "CLIFF CHURCH", ink: "#2b2218", hit: { left: "19.5%", width: "18.5%" } },
-  { src: `/portfolio cover3.png?v=${folderAssetVersion}`, label: "PIT COURTYARD", ink: "#2b2218", hit: { left: "38%", width: "19%" } },
-  { src: `/portfolio cover4.png?v=${folderAssetVersion}`, label: "TAIKOO WHARF", ink: "#1a100c", hit: { left: "57%", width: "18%" } },
-  { src: `/portfolio cover5.png?v=${folderAssetVersion}`, label: "AGING CITY", ink: "#1a1c22", hit: { left: "75%", width: "20%" } },
-] as const;
+type PortfolioLevel = "categories" | "architectural";
 
-/* Page 2 mirrors page 1 for now — replace these paths when new art is ready. */
-const folderPage2AssetVersion = "20260918b";
-const folderPage2BackdropSrc = `/portfolio cover6.jpg?v=${folderPage2AssetVersion}`;
-const folderPage2Themes = folderThemes.map((theme) => ({
-  ...theme,
-  src: theme.src.replace(folderAssetVersion, folderPage2AssetVersion),
-}));
+type FolderTheme = {
+  src: string;
+  label: string;
+  ink: string;
+  hit: { left: string; width: string };
+  originX?: string;
+  originY?: string;
+  spine?: boolean;
+  projectKey?: "cliff-church" | "pit-courtyard" | "taikoo-wharf" | "aging-city";
+};
+
+/* Root Featured Works — two category folders (1774×887). */
+const categoryAssetVersion = "20261119a";
+const categoryBackdropSrc = `/portfolio/cover/work%20project%20bg.png?v=${categoryAssetVersion}`;
+const categoryThemes: FolderTheme[] = [
+  {
+    src: `/portfolio/cover/work%20project1.png?v=${categoryAssetVersion}`,
+    label: "Architectural Works",
+    ink: "#4c2b21",
+    originX: "30.5%",
+    originY: "45.5%",
+    hit: { left: "15%", width: "31%" },
+  },
+  {
+    src: `/portfolio/cover/work%20project2.png?v=${categoryAssetVersion}`,
+    label: "AI Works",
+    ink: "#2b2218",
+    originX: "72%",
+    originY: "47.4%",
+    hit: { left: "56%", width: "32%" },
+  },
+];
+
+/* Level 1 — old overlapping archive rack from /portfolio/cover2. */
+const archiveAssetVersion = "20261119b";
+const archiveBackdropSrc = `/portfolio/cover2/portfolio%20cover6.jpg?v=${archiveAssetVersion}`;
+const archiveThemes: FolderTheme[] = [
+  {
+    src: `/portfolio/cover2/profit%20cover1.png?v=${archiveAssetVersion}`,
+    label: "Architectural Works",
+    ink: "#4c2b21",
+    spine: true,
+    hit: { left: "0%", width: "19.5%" },
+  },
+  {
+    src: `/portfolio/cover2/portfolio%20cover2.png?v=${archiveAssetVersion}`,
+    label: "CLIFF CHURCH",
+    ink: "#2b2218",
+    projectKey: "cliff-church",
+    hit: { left: "19.5%", width: "18.5%" },
+  },
+  {
+    src: `/portfolio/cover2/portfolio%20cover3.png?v=${archiveAssetVersion}`,
+    label: "PIT COURTYARD",
+    ink: "#2b2218",
+    projectKey: "pit-courtyard",
+    hit: { left: "38%", width: "19%" },
+  },
+  {
+    src: `/portfolio/cover2/portfolio%20cover4.png?v=${archiveAssetVersion}`,
+    label: "TAIKOO WHARF",
+    ink: "#1a100c",
+    projectKey: "taikoo-wharf",
+    hit: { left: "57%", width: "18%" },
+  },
+  {
+    src: `/portfolio/cover2/portfolio%20cover5.png?v=${archiveAssetVersion}`,
+    label: "AGING CITY",
+    ink: "#1a1c22",
+    projectKey: "aging-city",
+    hit: { left: "75%", width: "20%" },
+  },
+];
+
+const projectByArchiveKey: Record<
+  NonNullable<FolderTheme["projectKey"]>,
+  Project
+> = {
+  "cliff-church": { ...projects[0], title: "Cliff Church" },
+  "pit-courtyard": { ...projects[2], title: "Pit Courtyard" },
+  "taikoo-wharf": projects[3],
+  "aging-city": projects[4],
+};
 
 /* 新开场动画占位：cover 素材按需加载，老 Portal 的 asset gate 已移除。 */
 const paperAssetVersion = "20260906d";
@@ -373,10 +430,12 @@ function MapView({
   const [scrollHintVisible, setScrollHintVisible] = useState(true);
   const [hoveredCastle, setHoveredCastle] = useState<string | null>(null);
   const [hoveredFolder, setHoveredFolder] = useState<number | null>(null);
-  const [portfolioPage, setPortfolioPage] = useState<1 | 2>(1);
+  const [portfolioLevel, setPortfolioLevel] = useState<PortfolioLevel>("categories");
   const [folderTransit, setFolderTransit] = useState<
     "idle" | "stowing" | "held" | "opening"
   >("idle");
+  // Keep SSR/first paint width stable for archive peel math.
+  const [viewportW, setViewportW] = useState(1440);
   const folderTransitTimerRef = useRef(0);
   const viewportRef = useRef<HTMLDivElement>(null);
   const planeRef = useRef<HTMLDivElement>(null);
@@ -425,9 +484,18 @@ function MapView({
   // a first click on Featured Works opens to blank paper while ~5MB of art
   // downloads from the CDN.
   useEffect(() => {
+    const sync = () => setViewportW(window.innerWidth);
+    sync();
+    window.addEventListener("resize", sync);
+    return () => window.removeEventListener("resize", sync);
+  }, []);
+
+  useEffect(() => {
     const sources = [
-      folderBackdropSrc,
-      ...folderThemes.map((theme) => theme.src),
+      categoryBackdropSrc,
+      ...categoryThemes.map((theme) => theme.src),
+      archiveBackdropSrc,
+      ...archiveThemes.map((theme) => theme.src),
       ...mapCastles.map((castle) => castle.src),
     ];
     const images = sources.map((src) => {
@@ -444,74 +512,42 @@ function MapView({
     };
   }, []);
 
-  const playFolderOpen = () => {
-    window.clearTimeout(folderTransitTimerRef.current);
-    setFolderTransit("held");
-    // Leave spine immediately — only one frame to register the tucked pose
-    folderTransitTimerRef.current = window.setTimeout(() => {
-      setFolderTransit("opening");
-      folderTransitTimerRef.current = window.setTimeout(() => {
-        setFolderTransit("idle");
-      }, 1400);
-    }, 16);
-  };
-
   const openPortfolio = () => {
     setSelected(null);
     setHoveredFolder(null);
-    setPortfolioPage(1);
-    setFolderTransit("held");
+    setPortfolioLevel("categories");
+    setFolderTransit("idle");
     setPortfolioOpen(true);
-    playFolderOpen();
   };
 
-  const goPortfolioPage = (next: 1 | 2) => {
-    if (folderTransit !== "idle" || next === portfolioPage) return;
+  const openArchitecturalLevel = () => {
     setHoveredFolder(null);
-    setFolderTransit("stowing");
-    window.clearTimeout(folderTransitTimerRef.current);
-    folderTransitTimerRef.current = window.setTimeout(() => {
-      setPortfolioPage(next);
-      playFolderOpen();
-    }, 620);
+    setPortfolioLevel("architectural");
   };
 
-  const closePortfolioPage = () => {
-    if (folderTransit !== "idle") return;
+  const backToFeaturedWorks = () => {
     setHoveredFolder(null);
-    if (portfolioPage > 1) {
-      goPortfolioPage(1);
-      return;
-    }
-    setPortfolioOpen(false);
-  };
-
-  const openPortfolioPage2 = () => {
-    goPortfolioPage(2);
+    setPortfolioLevel("categories");
   };
 
   useEffect(() => {
     return () => window.clearTimeout(folderTransitTimerRef.current);
   }, []);
 
-  const activeFolderThemes = portfolioPage === 2 ? folderPage2Themes : folderThemes;
-  const activeBackdropSrc =
-    portfolioPage === 2 ? folderPage2BackdropSrc : folderBackdropSrc;
-  const marksVisible = hoveredFolder === null && folderTransit === "idle";
+  const isArchiveLevel = portfolioLevel === "architectural";
+  const activeFolderThemes = isArchiveLevel ? archiveThemes : categoryThemes;
+  const activeBackdropSrc = isArchiveLevel ? archiveBackdropSrc : categoryBackdropSrc;
 
   /**
-   * Rest: cover2–5 sit a bit tighter (more overlap). cover1 never moves.
-   * Hover N (N≥1): same fixed 拉开 / 退位 as before, added on top of rest.
-   * Page transit: cover2–5 tuck left into the spine before the page swaps.
+   * Categories: no peel. Archive level: restore old overlapping-folder shifts.
+   * Spine (index 0) never moves; hover peels later folders open.
    */
   const folderShiftPx = (index: number) => {
-    if (index === 0) return 0;
-    const w = typeof window !== "undefined" ? window.innerWidth : 1440;
+    if (!isArchiveLevel || index === 0) return 0;
+    const w = viewportW;
     if (folderTransit === "stowing" || folderTransit === "held") {
-      // Pull each archive fully under the spine (cover1 ~19.5% wide)
       return -Math.round(w * (0.78 + index * 0.08));
     }
-    // Pull cover2–5 slightly left so the default stack is tighter
     const rest = -Math.round(w * 0.0055 * index);
     let peel = 0;
     if (hoveredFolder !== null && hoveredFolder > 0 && index >= hoveredFolder) {
@@ -810,7 +846,7 @@ function MapView({
         className={[
           "portfolio-overlay",
           portfolioOpen ? "is-open" : "",
-          marksVisible ? "is-collapsed" : "",
+          isArchiveLevel ? "is-archive-level" : "is-category-level",
           folderTransit !== "idle" ? "is-transiting" : "",
           folderTransit === "stowing" ? "is-stowing" : "",
           folderTransit === "held" ? "is-held" : "",
@@ -819,7 +855,7 @@ function MapView({
           .filter(Boolean)
           .join(" ")}
         aria-hidden={!portfolioOpen}
-        data-portfolio-page={portfolioPage}
+        data-portfolio-level={portfolioLevel}
       >
       <div
         className="folder-backdrop"
@@ -832,100 +868,116 @@ function MapView({
           draggable={false}
         />
       </div>
-      <button
-        type="button"
-        className="portfolio-mark portfolio-mark-back"
-        onClick={closePortfolioPage}
-        aria-label={portfolioPage > 1 ? "返回上一页" : "返回主页面"}
-        tabIndex={portfolioOpen && marksVisible ? 0 : -1}
-      >
-        <svg viewBox="0 0 52 40" aria-hidden="true">
-          <path
-            d="M42 34 V18 A14 14 0 0 0 28 4 H16"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="3.4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M8 4 L26 -1.2 V9.2 Z"
-            fill="currentColor"
-          />
-        </svg>
-      </button>
-      {portfolioPage === 1 && (
+      {isArchiveLevel && (
         <button
           type="button"
-          className="portfolio-mark portfolio-mark-next"
-          onClick={openPortfolioPage2}
-          aria-label="打开下一页档案"
-          tabIndex={portfolioOpen && marksVisible ? 0 : -1}
+          className="portfolio-mark portfolio-mark-close"
+          onClick={backToFeaturedWorks}
+          aria-label="返回 Featured Works"
+          tabIndex={portfolioOpen ? 0 : -1}
         >
-          <svg viewBox="0 0 28 48" aria-hidden="true">
+          <svg viewBox="0 0 40 40" aria-hidden="true">
             <path
-              d="M6 6 L20 24 L6 42"
+              d="M10 10 L30 30"
               fill="none"
               stroke="currentColor"
               strokeWidth="3.4"
               strokeLinecap="round"
-              strokeLinejoin="round"
+            />
+            <path
+              d="M30 10 L10 30"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="3.4"
+              strokeLinecap="round"
             />
           </svg>
         </button>
       )}
       <div
-        className="folder-rack"
+        className={`folder-rack${isArchiveLevel ? " is-archive" : " is-categories"}`}
         role="list"
         onPointerLeave={() => setHoveredFolder(null)}
+        onPointerMove={(event) => {
+          const rect = event.currentTarget.getBoundingClientRect();
+          if (rect.width <= 0) return;
+          const x = (event.clientX - rect.left) / rect.width;
+          const next = activeFolderThemes.findIndex((theme) => {
+            const left = Number.parseFloat(theme.hit.left) / 100;
+            const width = Number.parseFloat(theme.hit.width) / 100;
+            return x >= left && x <= left + width;
+          });
+          setHoveredFolder(next >= 0 ? next : null);
+        }}
       >
-          {activeFolderThemes.map((theme, index) => (
-            <div
-              key={`layer-${theme.label}`}
-              className={`folder-layer${index === 0 ? " is-spine" : ""}`}
-              style={{
-                ["--folder-i" as string]: index,
-                ["--folder-shift" as string]: `${folderShiftPx(index)}px`,
-                zIndex: activeFolderThemes.length - index,
-              }}
-              aria-hidden="true"
-            >
-              <img
-                src={theme.src}
-                alt=""
-                className="folder-cover-img"
-                draggable={false}
-              />
-            </div>
-          ))}
           {activeFolderThemes.map((theme, index) => {
-            const project = projects[index % projects.length];
-            const isSpine = index === 0;
+            const hovered = hoveredFolder === index;
+            const isSpine = Boolean(theme.spine);
+            const shift = folderShiftPx(index);
             return (
-              <button
-                key={`hit-${theme.label}`}
-                type="button"
-                role="listitem"
-                className={`folder-hit${hoveredFolder === index ? " is-hovered" : ""}${isSpine ? " is-spine-hit" : ""}`}
+              <div
+                key={`${portfolioLevel}-${theme.label}`}
+                className={`folder-slot${hovered ? " is-hovered" : ""}${isSpine ? " is-spine" : ""}`}
                 style={{
                   ["--folder-i" as string]: index,
-                  left: theme.hit.left,
-                  width: theme.hit.width,
-                  transform:
-                    isSpine ? undefined : `translateX(${folderShiftPx(index)}px)`,
+                  ["--folder-ox" as string]: theme.originX ?? "50%",
+                  ["--folder-oy" as string]: theme.originY ?? "50%",
+                  ["--folder-shift" as string]: `${shift}px`,
+                  ["--hit-l" as string]: theme.hit.left,
+                  ["--hit-w" as string]: theme.hit.width,
+                  zIndex: isArchiveLevel
+                    ? activeFolderThemes.length - index
+                    : hovered
+                      ? 12
+                      : index + 1,
                 }}
-                aria-label={theme.label}
-                aria-disabled={isSpine}
-                tabIndex={portfolioOpen && folderTransit === "idle" && !isSpine ? 0 : -1}
-                onClick={() => {
-                  if (folderTransit !== "idle" || isSpine) return;
-                  enterArchive(project);
-                }}
-                onPointerEnter={() => {
-                  if (folderTransit !== "idle" || isSpine) return;
-                  setHoveredFolder(index);
-                }}
-              />
+              >
+                <div
+                  className={`folder-layer${isSpine ? " is-spine" : ""}`}
+                  aria-hidden="true"
+                  style={
+                    isArchiveLevel && !isSpine
+                      ? { transform: `translateX(${shift}px)` }
+                      : undefined
+                  }
+                >
+                  <img
+                    src={theme.src}
+                    alt=""
+                    className="folder-cover-img"
+                    draggable={false}
+                  />
+                </div>
+                <button
+                  type="button"
+                  role="listitem"
+                  className={`folder-hit${isSpine ? " is-spine-hit" : ""}`}
+                  style={
+                    isArchiveLevel && !isSpine
+                      ? { transform: `translateX(${shift}px)` }
+                      : undefined
+                  }
+                  aria-label={theme.label}
+                  aria-disabled={isSpine}
+                  tabIndex={portfolioOpen && !isSpine ? 0 : -1}
+                  onClick={() => {
+                    if (isSpine) return;
+                    if (!isArchiveLevel) {
+                      if (theme.label === "Architectural Works") {
+                        openArchitecturalLevel();
+                      }
+                      // AI Works level-1 assets TBD
+                      return;
+                    }
+                    if (theme.projectKey) {
+                      enterArchive(projectByArchiveKey[theme.projectKey]);
+                    }
+                  }}
+                  onFocus={() => {
+                    if (!isSpine) setHoveredFolder(index);
+                  }}
+                />
+              </div>
             );
           })}
         </div>
@@ -939,9 +991,30 @@ function ArchiveView({ project, close }: { project: Project; close: () => void }
   const [archiveData, setArchiveData] = useState<{ title: string; subtitle: string; body: string[] } | null>(null);
   const [heroImages, setHeroImages] = useState<string[]>([]);
 
-  const sourceKey = project.id === "AR-03" ? "pit-courtyard" : project.id === "AR-04" ? "taikoo-wharf" : project.id === "AR-05" ? "aging-city" : "cliff-church";
-  const archiveTitle = project.id === "AR-03" ? "PIT COURTYARD" : project.id === "AR-04" ? "TAIKOO WHARF" : project.id === "AR-05" ? "AGING CITY" : project.title.toUpperCase();
-  const archiveImagePrefix = sourceKey === "pit-courtyard" ? "/portfolio/pit-courtyard/pit-courtyard" : sourceKey === "taikoo-wharf" ? "/portfolio/taikoo-wharf/taikoo-wharf" : sourceKey === "aging-city" ? "/portfolio/aging-city/aging-city" : "/portfolio/cliff-church/cliff-church";
+  const sourceKey =
+    project.id === "AR-03"
+      ? "pit-courtyard"
+      : project.id === "AR-04"
+        ? "taikoo-wharf"
+        : project.id === "AR-05"
+          ? "aging-city"
+          : "cliff-church";
+  const archiveTitle =
+    project.id === "AR-03"
+      ? "PIT COURTYARD"
+      : project.id === "AR-04"
+        ? "TAIKOO WHARF"
+        : project.id === "AR-05"
+          ? "AGING CITY"
+          : project.title.toUpperCase();
+  const archiveImagePrefix =
+    sourceKey === "pit-courtyard"
+      ? "/portfolio/pit-courtyard/pit-courtyard"
+      : sourceKey === "taikoo-wharf"
+        ? "/portfolio/taikoo-wharf/taikoo-wharf"
+        : sourceKey === "aging-city"
+          ? "/portfolio/aging-city/aging-city"
+          : "/portfolio/cliff-church/cliff-church";
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
@@ -1143,7 +1216,7 @@ function ArchiveView({ project, close }: { project: Project; close: () => void }
 
 function AboutView({ close }: { close: () => void }) {
   return (
-    <main className="about-view about-me-bg">
+    <main className="about-view about-desk">
       <ParticleField calm />
       <button
         type="button"
@@ -1166,8 +1239,39 @@ function AboutView({ close }: { close: () => void }) {
           />
         </svg>
       </button>
-      <div className="about-full-bg" role="img" aria-label="about me">
-        <img src="/about-me.png" alt="about me" draggable={false} />
+      <div className="desk-scene" aria-hidden="true">
+        <div className="desk-surface wood" />
+        <div className="desk-vignette" />
+        <div className="desk-letter l1"><i className="wax" /></div>
+        <div className="desk-letter l2" />
+        <div className="desk-letter l3"><i className="wax" /></div>
+        <div className="desk-quill" />
+        <div className="desk-ink" />
+      </div>
+      <div className="magic-book is-fixed" role="img" aria-label="about me">
+        <div className="book-spread book-topdown">
+          <div className="book-page book-left">
+            <p className="book-script">
+              Spatial designer &amp; visual director.
+              I build civic rooms, luminous archives
+              and harbor rituals — between
+              Shanghai and London.
+            </p>
+            <p className="book-sign">— Leah</p>
+          </div>
+          <div className="book-page book-right">
+            <p className="book-eyebrow">FIELD NOTES · 2024 — 2026</p>
+            <ul className="book-list sketch">
+              <li><b>2026</b><span>Radiant Spire — cultural / mixed use</span></li>
+              <li><b>2025</b><span>Veil Library — research repository</span></li>
+              <li><b>2024</b><span>Taikoo Wharf — waterfront civic landscape</span></li>
+            </ul>
+            <p className="book-copy dim">Commissions open for 2026 — remote worldwide.</p>
+          </div>
+          <div className="book-spine" />
+          <div className="book-strap" />
+        </div>
+        <div className="book-shadow" />
       </div>
     </main>
   );
