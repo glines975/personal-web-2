@@ -319,7 +319,7 @@ const mapCastles = [
   },
 ] as const;
 
-type PortfolioLevel = "categories" | "architectural";
+type PortfolioLevel = "categories" | "architectural" | "ai-works";
 
 type FolderTheme = {
   src: string;
@@ -535,8 +535,9 @@ function MapView({
   }, []);
 
   const isArchiveLevel = portfolioLevel === "architectural";
+  const isAiWorkLevel = portfolioLevel === "ai-works";
   const activeFolderThemes = isArchiveLevel ? archiveThemes : categoryThemes;
-  const activeBackdropSrc = isArchiveLevel ? archiveBackdropSrc : categoryBackdropSrc;
+  const activeBackdropSrc = isArchiveLevel || isAiWorkLevel ? archiveBackdropSrc : categoryBackdropSrc;
 
   /**
    * Categories: no peel. Archive level: restore old overlapping-folder shifts.
@@ -846,7 +847,7 @@ function MapView({
         className={[
           "portfolio-overlay",
           portfolioOpen ? "is-open" : "",
-          isArchiveLevel ? "is-archive-level" : "is-category-level",
+          isAiWorkLevel ? "is-ai-level" : isArchiveLevel ? "is-archive-level" : "is-category-level",
           folderTransit !== "idle" ? "is-transiting" : "",
           folderTransit === "stowing" ? "is-stowing" : "",
           folderTransit === "held" ? "is-held" : "",
@@ -868,32 +869,36 @@ function MapView({
           draggable={false}
         />
       </div>
-      {isArchiveLevel && (
-        <button
-          type="button"
-          className="portfolio-mark portfolio-mark-close"
-          onClick={backToFeaturedWorks}
-          aria-label="返回 Featured Works"
-          tabIndex={portfolioOpen ? 0 : -1}
-        >
-          <svg viewBox="0 0 40 40" aria-hidden="true">
-            <path
-              d="M10 10 L30 30"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="3.4"
-              strokeLinecap="round"
-            />
-            <path
-              d="M30 10 L10 30"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="3.4"
-              strokeLinecap="round"
-            />
-          </svg>
-        </button>
-      )}
+      <button
+        type="button"
+        className="portfolio-mark portfolio-mark-close"
+        onClick={() => {
+          if (isAiWorkLevel || isArchiveLevel) {
+            backToFeaturedWorks();
+          } else {
+            setPortfolioOpen(false);
+          }
+        }}
+        aria-label={isArchiveLevel ? "返回 Featured Works" : "返回主页面"}
+        tabIndex={portfolioOpen ? 0 : -1}
+      >
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          <path
+            d="M10 10 L30 30"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3.4"
+            strokeLinecap="round"
+          />
+          <path
+            d="M30 10 L10 30"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3.4"
+            strokeLinecap="round"
+          />
+        </svg>
+      </button>
       <div
         className={`folder-rack${isArchiveLevel ? " is-archive" : " is-categories"}`}
         role="list"
@@ -966,6 +971,10 @@ function MapView({
                       if (theme.label === "Architectural Works") {
                         openArchitecturalLevel();
                       }
+                      if (theme.label === "AI Works") {
+                        setPortfolioLevel("ai-works");
+                        return;
+                      }
                       // AI Works level-1 assets TBD
                       return;
                     }
@@ -982,7 +991,50 @@ function MapView({
           })}
         </div>
       </div>
+      {isAiWorkLevel && portfolioOpen && (
+        <AiWorksPage close={backToFeaturedWorks} />
+      )}
     </main>
+  );
+}
+
+function AiWorksPage({ close }: { close: () => void }) {
+  return (
+    <div className="ai-works-page">
+      <button
+        type="button"
+        className="ai-works-close portfolio-mark portfolio-mark-close"
+        onClick={close}
+        aria-label="返回主页面"
+      >
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          <path d="M10 10 L30 30" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" />
+          <path d="M30 10 L10 30" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" />
+        </svg>
+      </button>
+      <div className="ai-works-backdrop" aria-hidden="true">
+        <img
+          src="/portfolio/cover2/portfolio cover6.jpg"
+          alt=""
+          className="ai-works-bg"
+          draggable={false}
+        />
+      </div>
+      <div className="ai-works-image-layer">
+        <img
+          src="/portfolio/ai work/profit2.1.png"
+          alt="AI Works page"
+          className="ai-works-image ai-works-image-page"
+          draggable={false}
+        />
+        <img
+          src="/portfolio/ai work/profit2.2.png"
+          alt="AI Works label"
+          className="ai-works-image ai-works-image-label"
+          draggable={false}
+        />
+      </div>
+    </div>
   );
 }
 
@@ -1205,7 +1257,7 @@ function ArchiveView({ project, close }: { project: Project; close: () => void }
 
           <div className="archive-bottom-line" aria-hidden="true">
             <span />
-            <i>•</i>
+            <i>∞</i>
             <span />
           </div>
         </article>

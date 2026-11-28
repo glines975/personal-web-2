@@ -1692,9 +1692,81 @@ button { border: 0; cursor: pointer; }
   background: currentColor;
 }
 .archive-bottom-line i {
-  font: 300 10px/1 var(--font-mono);
+  font: 400 10px/1 var(--font-sans);
   font-style: normal;
-  letter-spacing: .28em;
+  letter-spacing: 0;
+  color: rgba(143, 127, 105, 0.16);
+}
+.ai-works-page {
+  position: fixed;
+  inset: 0;
+  background: #0d0a08;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.ai-works-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+}
+.ai-works-bg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: 0.42;
+  filter: grayscale(0.35) contrast(1.1);
+}
+.ai-works-close {
+  position: absolute;
+  top: 22px;
+  right: 24px;
+  z-index: 6;
+  width: clamp(30px, 3vw, 40px);
+  height: clamp(30px, 3vw, 40px);
+  opacity: 1;
+  pointer-events: auto;
+  cursor: pointer;
+  color: #f4ead1;
+}
+.ai-works-image {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  object-position: left top;
+}
+.ai-works-image-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+.ai-works-image-page {
+  z-index: 1;
+}
+.ai-works-image-label {
+  z-index: 2;
+}
+.ai-works-close {
+  position: absolute;
+  top: 22px;
+  right: 24px;
+  z-index: 6;
+  width: clamp(30px, 3vw, 40px);
+  height: clamp(30px, 3vw, 40px);
+  opacity: 1;
+  pointer-events: auto;
+  cursor: pointer;
+  color: #f4ead1;
 }
 .close-archive {
   position: relative;
