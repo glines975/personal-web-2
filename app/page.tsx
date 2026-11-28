@@ -522,11 +522,34 @@ function MapView({
 
   const openArchitecturalLevel = () => {
     setHoveredFolder(null);
+    window.clearTimeout(folderTransitTimerRef.current);
+
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) {
+      setFolderTransit("idle");
+      setPortfolioLevel("architectural");
+      return;
+    }
+
+    // Show every sheet tucked under the spine, then ease them open.
+    setFolderTransit("held");
     setPortfolioLevel("architectural");
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        folderTransitTimerRef.current = window.setTimeout(() => {
+          setFolderTransit("opening");
+          folderTransitTimerRef.current = window.setTimeout(() => {
+            setFolderTransit("idle");
+          }, 3400);
+        }, 280);
+      });
+    });
   };
 
   const backToFeaturedWorks = () => {
     setHoveredFolder(null);
+    window.clearTimeout(folderTransitTimerRef.current);
+    setFolderTransit("idle");
     setPortfolioLevel("categories");
   };
 
@@ -540,16 +563,24 @@ function MapView({
   const activeBackdropSrc = isArchiveLevel || isAiWorkLevel ? archiveBackdropSrc : categoryBackdropSrc;
 
   /**
-   * Categories: no peel. Archive level: restore old overlapping-folder shifts.
-   * Spine (index 0) never moves; hover peels later folders open.
+   * Categories: no peel. Archive level: overlapping-folder shifts.
+   * Spine (index 0) never moves; sheets ease out from under it on enter,
+   * then hover peels later folders open.
    */
   const folderShiftPx = (index: number) => {
     if (!isArchiveLevel || index === 0) return 0;
     const w = viewportW;
     if (folderTransit === "stowing" || folderTransit === "held") {
-      return -Math.round(w * (0.78 + index * 0.08));
+      // Pull every sheet fully under the spine column (≈0–19.5%) before open.
+      const tabLeft =
+        Number.parseFloat(archiveThemes[index]?.hit.left ?? "0") / 100;
+      const tabWidth =
+        Number.parseFloat(archiveThemes[index]?.hit.width ?? "20") / 100;
+      const spineEdge = 0.175;
+      return -Math.round(w * (tabLeft + tabWidth - spineEdge + 0.04));
     }
     const rest = -Math.round(w * 0.0055 * index);
+    if (folderTransit === "opening") return rest;
     let peel = 0;
     if (hoveredFolder !== null && hoveredFolder > 0 && index >= hoveredFolder) {
       const open = Math.round(w * 0.028);
@@ -998,12 +1029,131 @@ function MapView({
   );
 }
 
+type AiTabId = "I" | "II" | "III" | "IV";
+
+/** Hit strips over Roman tabs — % of the page sheet (same for I / II). */
+const AI_TAB_HITS: { id: AiTabId; top: string; height: string; left: string; width: string }[] = [
+  { id: "I", top: "6.8%", height: "9.2%", left: "90.6%", width: "9%" },
+  { id: "II", top: "16.6%", height: "5.6%", left: "90.6%", width: "9%" },
+  { id: "III", top: "21.8%", height: "5.6%", left: "90.6%", width: "9%" },
+  { id: "IV", top: "27.1%", height: "5.6%", left: "90.6%", width: "9%" },
+];
+
 function AiWorksPage({ close }: { close: () => void }) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const pageRef = useRef<HTMLImageElement>(null);
+  const labelRef = useRef<HTMLImageElement>(null);
+  const openAnimRef = useRef<Animation | null>(null);
+  const [activeTab, setActiveTab] = useState<AiTabId>("I");
+  const [tabsReady, setTabsReady] = useState(false);
+  const [folderOpen, setFolderOpen] = useState(false);
+
+  useEffect(() => {
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) {
+      if (pageRef.current) pageRef.current.style.transform = "translate3d(0, 0, 0)";
+      setFolderOpen(true);
+      setTabsReady(true);
+      return;
+    }
+
+    let cancelled = false;
+    let raf1 = 0;
+    let raf2 = 0;
+
+    const decodeImg = (img: HTMLImageElement | null) => {
+      if (!img) return Promise.resolve();
+      if (img.complete && img.naturalWidth > 0) {
+        return img.decode?.().catch(() => undefined) ?? Promise.resolve();
+      }
+      return new Promise<void>((resolve) => {
+        const done = () => resolve();
+        img.addEventListener("load", done, { once: true });
+        img.addEventListener("error", done, { once: true });
+      }).then(() => img.decode?.().catch(() => undefined));
+    };
+
+    const beginSlide = () => {
+      if (cancelled) return;
+      const pageImg = pageRef.current;
+      if (!pageImg) return;
+
+      const travel = pageImg.getBoundingClientRect().width * 0.86;
+      pageImg.style.willChange = "transform";
+      pageImg.style.transform = `translate3d(${-travel}px, 0, 0)`;
+      void pageImg.offsetWidth;
+
+      setFolderOpen(true);
+
+      openAnimRef.current?.cancel();
+      const anim = pageImg.animate(
+        [
+          { transform: `translate3d(${-travel}px, 0, 0)` },
+          { transform: "translate3d(0, 0, 0)" },
+        ],
+        {
+          duration: 3100,
+          easing: "cubic-bezier(0.22, 0.61, 0.36, 1)",
+          fill: "forwards",
+        },
+      );
+      openAnimRef.current = anim;
+
+      void anim.finished
+        .then(() => {
+          if (cancelled) return;
+          pageImg.style.transform = "translate3d(0, 0, 0)";
+          pageImg.style.willChange = "auto";
+          anim.cancel();
+          setTabsReady(true);
+        })
+        .catch(() => undefined);
+    };
+
+    // Warm tab II page (same geometry as I — only tab state differs).
+    const preloadII = new Image();
+    preloadII.decoding = "async";
+    preloadII.src = "/portfolio/ai work/profit2.3-page.png";
+
+    void Promise.all([
+      decodeImg(pageRef.current),
+      decodeImg(labelRef.current),
+      decodeImg(preloadII),
+    ]).then(() => {
+      if (cancelled) return;
+      // Paint the tucked page once, then slide open.
+      raf1 = window.requestAnimationFrame(() => {
+        raf2 = window.requestAnimationFrame(beginSlide);
+      });
+    });
+
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(raf1);
+      window.cancelAnimationFrame(raf2);
+      openAnimRef.current?.cancel();
+    };
+  }, []);
+
+  const selectTab = (id: AiTabId) => {
+    if (id !== "I" && id !== "II") return;
+    setActiveTab(id);
+  };
+
   return (
-    <div className="ai-works-page">
+    <div
+      ref={rootRef}
+      className={[
+        "ai-works-page",
+        folderOpen ? "is-folder-open" : "",
+        activeTab === "II" ? "is-tab-ii" : "is-tab-i",
+      ]
+        .filter(Boolean)
+        .join(" ")}
+    >
       <button
         type="button"
-        className="ai-works-close portfolio-mark portfolio-mark-close"
+        className="ai-works-close"
         onClick={close}
         aria-label="返回主页面"
       >
@@ -1021,18 +1171,64 @@ function AiWorksPage({ close }: { close: () => void }) {
         />
       </div>
       <div className="ai-works-image-layer">
-        <img
-          src="/portfolio/ai work/profit2.1.png"
-          alt="AI Works page"
-          className="ai-works-image ai-works-image-page"
-          draggable={false}
-        />
-        <img
-          src="/portfolio/ai work/profit2.2.png"
-          alt="AI Works label"
-          className="ai-works-image ai-works-image-label"
-          draggable={false}
-        />
+        <div className={`ai-works-stage${tabsReady ? " is-tabs-ready" : ""}`}>
+          <img
+            ref={pageRef}
+            src="/portfolio/ai work/profit2.1.png"
+            alt=""
+            className="ai-works-image ai-works-image-page"
+            draggable={false}
+            decoding="async"
+            fetchPriority="high"
+          />
+          <img
+            src="/portfolio/ai work/profit2.3-page.png"
+            alt=""
+            className="ai-works-image ai-works-image-page ai-works-image-page-ii"
+            draggable={false}
+            decoding="async"
+            aria-hidden={activeTab !== "II"}
+          />
+          <img
+            ref={labelRef}
+            src="/portfolio/ai work/profit2.2.png"
+            alt=""
+            className="ai-works-image ai-works-image-label"
+            draggable={false}
+            decoding="async"
+            fetchPriority="high"
+          />
+          {tabsReady && (
+            <div
+              className="ai-works-tab-hits is-page"
+              role="tablist"
+              aria-label="AI Works pages"
+            >
+              {AI_TAB_HITS.map((tab) => {
+                const enabled = tab.id === "I" || tab.id === "II";
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    className={`ai-works-tab-hit${activeTab === tab.id ? " is-active" : ""}`}
+                    style={{
+                      top: tab.top,
+                      height: tab.height,
+                      left: tab.left,
+                      width: tab.width,
+                    }}
+                    aria-label={`Page ${tab.id}`}
+                    aria-selected={activeTab === tab.id}
+                    aria-disabled={!enabled}
+                    tabIndex={enabled ? 0 : -1}
+                    onClick={() => selectTab(tab.id)}
+                  />
+                );
+              })}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

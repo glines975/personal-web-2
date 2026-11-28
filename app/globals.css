@@ -1212,7 +1212,7 @@ button { border: 0; cursor: pointer; }
 .portfolio-mark-close {
   top: 16px;
 }
-/* Exit × on Architectural Works: pin to viewport so folder art can't cover it */
+/* Exit ×: pin to viewport so folder art can't cover it */
 .portfolio-overlay.is-open .portfolio-mark-close {
   position: fixed;
   top: 16px;
@@ -1221,6 +1221,42 @@ button { border: 0; cursor: pointer; }
   width: clamp(27px, 2.7vw, 36px);
   height: clamp(27px, 2.7vw, 36px);
   color: #4e2d27;
+}
+/* AI Works has its own full-screen page + × — hide the portfolio × */
+.portfolio-overlay.is-ai-level .portfolio-mark-close {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+/* Architectural Works: same dark paper bed + light × as AI Works */
+.portfolio-overlay.is-archive-level {
+  background: #0d0a08;
+}
+.portfolio-overlay.is-archive-level .folder-backdrop {
+  overflow: hidden;
+}
+.portfolio-overlay.is-archive-level .folder-backdrop .folder-cover-img {
+  object-fit: cover;
+  object-position: center;
+  opacity: 0.42;
+  filter: grayscale(0.35) contrast(1.1);
+}
+.portfolio-overlay.is-archive-level.is-open .portfolio-mark-close {
+  top: 22px;
+  right: 24px;
+  width: clamp(30px, 3vw, 40px);
+  height: clamp(30px, 3vw, 40px);
+  color: #f4ead1;
+}
+/* Hide × while sheets are still tucked / sliding open */
+.portfolio-overlay.is-archive-level.is-held .portfolio-mark-close,
+.portfolio-overlay.is-archive-level.is-opening .portfolio-mark-close {
+  opacity: 0;
+  pointer-events: none;
+}
+.portfolio-overlay.is-archive-level.is-open:not(.is-transiting) .portfolio-mark-close {
+  opacity: 1;
+  pointer-events: auto;
+  animation: ai-works-close-in 0.45s ease both;
 }
 .portfolio-mark-back svg,
 .portfolio-mark-close svg,
@@ -1320,6 +1356,28 @@ button { border: 0; cursor: pointer; }
 }
 .folder-rack.is-archive .folder-hit {
   transition: transform 0.4s cubic-bezier(.22, .7, .2, 1);
+}
+/* Enter: hold tucked pose with no transition, then stagger-open from spine */
+.portfolio-overlay.is-archive-level.is-held .folder-rack.is-archive .folder-layer:not(.is-spine),
+.portfolio-overlay.is-archive-level.is-held .folder-rack.is-archive .folder-hit:not(.is-spine-hit) {
+  transition: none !important;
+}
+.portfolio-overlay.is-archive-level.is-opening .folder-rack.is-archive .folder-layer:not(.is-spine),
+.portfolio-overlay.is-archive-level.is-opening .folder-rack.is-archive .folder-hit:not(.is-spine-hit) {
+  transition: transform 3s cubic-bezier(0.18, 0.7, 0.2, 1);
+  transition-delay: calc((var(--folder-i, 1) - 1) * 0.08s);
+}
+.portfolio-overlay.is-archive-level.is-transiting .folder-hit:not(.is-spine-hit) {
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .portfolio-overlay.is-archive-level.is-held .folder-rack.is-archive .folder-layer:not(.is-spine),
+  .portfolio-overlay.is-archive-level.is-held .folder-rack.is-archive .folder-hit:not(.is-spine-hit),
+  .portfolio-overlay.is-archive-level.is-opening .folder-rack.is-archive .folder-layer:not(.is-spine),
+  .portfolio-overlay.is-archive-level.is-opening .folder-rack.is-archive .folder-hit:not(.is-spine-hit) {
+    transition: none !important;
+    transition-delay: 0s !important;
+  }
 }
 .folder-hit {
   position: absolute;
@@ -1702,9 +1760,6 @@ button { border: 0; cursor: pointer; }
   inset: 0;
   background: #0d0a08;
   z-index: 50;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   overflow: hidden;
 }
 .ai-works-backdrop {
@@ -1722,51 +1777,151 @@ button { border: 0; cursor: pointer; }
   filter: grayscale(0.35) contrast(1.1);
 }
 .ai-works-close {
-  position: absolute;
+  position: fixed;
   top: 22px;
   right: 24px;
-  z-index: 6;
+  z-index: 60;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
   width: clamp(30px, 3vw, 40px);
   height: clamp(30px, 3vw, 40px);
-  opacity: 1;
-  pointer-events: auto;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  pointer-events: none;
   cursor: pointer;
   color: #f4ead1;
+}
+.ai-works-close svg {
+  width: 78%;
+  height: 78%;
+  display: block;
+}
+.ai-works-page.is-folder-open .ai-works-close {
+  opacity: 1;
+  pointer-events: auto;
+  animation: ai-works-close-in 0.45s ease 3.1s both;
+}
+/* 3508×3000 canvas: fit inside the viewport, never stretch to fill. */
+.ai-works-image-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  pointer-events: none;
+}
+.ai-works-stage.is-tabs-ready {
+  pointer-events: auto;
+}
+/*
+  Stage is wider than the 3508 artboard so the page sheet (shifted +450px)
+  keeps its tabs visible. Spine stays sized to the 3508 canvas.
+*/
+.ai-works-stage {
+  --ai-art-w: 3508;
+  --ai-art-h: 3000;
+  --ai-page-shift: 450;
+  /* +32px pad so tab shadows aren't clipped by overflow */
+  --ai-stage-w: calc(var(--ai-art-w) + var(--ai-page-shift) + 32); /* 3990 */
+  position: relative;
+  width: min(100vw, calc(100vh * var(--ai-stage-w) / var(--ai-art-h)));
+  height: min(100vh, calc(100vw * var(--ai-art-h) / var(--ai-stage-w)));
+  flex: 0 0 auto;
+  overflow: hidden;
+  transform: translateZ(0);
+  isolation: isolate;
 }
 .ai-works-image {
   position: absolute;
   top: 0;
   left: 0;
   height: 100%;
-  width: auto;
-  max-width: 100%;
-  object-fit: contain;
-  object-position: left top;
+  object-fit: fill;
+  pointer-events: none;
+  user-select: none;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
-.ai-works-image-layer {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-}
+/*
+  profit2.1 = page + tabs as one sheet.
+  Starts tucked under the spine; WAAPI slides it open.
+*/
 .ai-works-image-page {
   z-index: 1;
+  left: calc(100% * var(--ai-page-shift) / var(--ai-stage-w));
+  width: calc(100% * var(--ai-art-w) / var(--ai-stage-w));
+  transform: translate3d(-86%, 0, 0);
+  transform-origin: left center;
+  will-change: transform;
+}
+/*
+  Page I stays as the opaque base so tab swaps never flash the dark bed.
+  Page II only crossfades on top (same geometry; tab state from profit2.3).
+*/
+.ai-works-image-page-ii {
+  z-index: 2;
+  opacity: 0;
+  transform: translate3d(0, 0, 0);
+  will-change: opacity;
+  transition: opacity 0.38s ease;
+  pointer-events: none;
+}
+.ai-works-page.is-tab-ii .ai-works-image-page-ii {
+  opacity: 1;
 }
 .ai-works-image-label {
-  z-index: 2;
+  z-index: 3;
+  width: calc(100% * var(--ai-art-w) / var(--ai-stage-w));
+  transform: translateZ(0);
 }
-.ai-works-close {
+/* Tab I/II share the same page geometry; only the baked-in tab state changes. */
+.ai-works-tab-hits {
   position: absolute;
-  top: 22px;
-  right: 24px;
-  z-index: 6;
-  width: clamp(30px, 3vw, 40px);
-  height: clamp(30px, 3vw, 40px);
-  opacity: 1;
-  pointer-events: auto;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+.ai-works-tab-hits.is-page {
+  left: calc(100% * var(--ai-page-shift) / var(--ai-stage-w));
+  width: calc(100% * var(--ai-art-w) / var(--ai-stage-w));
+}
+.ai-works-tab-hit {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
   cursor: pointer;
-  color: #f4ead1;
+  pointer-events: auto;
+  border-radius: 0 12px 12px 0;
+}
+.ai-works-tab-hit[aria-disabled="true"] {
+  cursor: default;
+  pointer-events: none;
+}
+.ai-works-stage:not(.is-tabs-ready) .ai-works-tab-hits {
+  display: none;
+}
+@keyframes ai-works-close-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-works-page.is-folder-open .ai-works-close {
+    animation: none;
+  }
+  .ai-works-image-page {
+    transform: translate3d(0, 0, 0);
+    will-change: auto;
+  }
+  .ai-works-page .ai-works-close {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 .close-archive {
   position: relative;
@@ -2216,6 +2371,13 @@ button { border: 0; cursor: pointer; }
     right: 12px;
     width: 26px;
     height: 26px;
+  }
+  .portfolio-overlay.is-archive-level.is-open .portfolio-mark-close {
+    top: 18px;
+    right: 18px;
+    width: 30px;
+    height: 30px;
+    color: #f4ead1;
   }
   .portfolio-mark-next {
     bottom: 12px;
