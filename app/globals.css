@@ -1874,11 +1874,234 @@ button { border: 0; cursor: pointer; }
   opacity: 1;
 }
 .ai-works-image-label {
-  z-index: 3;
+  z-index: 5;
   width: calc(100% * var(--ai-art-w) / var(--ai-stage-w));
   transform: translateZ(0);
 }
-/* Tab I/II share the same page geometry; only the baked-in tab state changes. */
+/*
+  Content sheet: rides on top of the blank beige page (same geometry as the
+  page image) and carries the editable title → image → intro → body template.
+  Its right padding keeps copy clear of the baked-in roman tabs on the edge.
+*/
+.ai-works-sheet {
+  position: absolute;
+  top: 0;
+  left: calc(100% * var(--ai-page-shift) / var(--ai-stage-w));
+  width: calc(100% * var(--ai-art-w) / var(--ai-stage-w));
+  height: 100%;
+  z-index: 4;
+  transform: translate3d(-86%, 0, 0);
+  transform-origin: left center;
+  will-change: transform;
+  pointer-events: none;
+  overflow: hidden;
+  container-type: size;
+}
+.ai-works-sheet-inner {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 7cqh 12.5% 6cqh 9%;
+  transform: translateY(0);
+}
+.ai-sheet-article {
+  align-self: center;
+  width: min(100%, 63cqw);
+  /* Shared floor — calibrated to tab I content span. */
+  min-height: 83.11cqh;
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-areas:
+    "head"
+    "media"
+    "lead"
+    "body";
+}
+/* Tab II — raise so content bottom matches tab I. */
+.ai-sheet-article:not(.is-tab-one) {
+  transform: translateY(-7px);
+}
+/* Keep tab II header at the same top as tab I (cancel article lift). */
+.ai-sheet-article:not(.is-tab-one) .ai-sheet-head {
+  transform: translateY(7px);
+}
+.ai-sheet-head {
+  grid-area: head;
+  text-align: center;
+}
+.ai-sheet-kicker {
+  margin: 0 0 1.4cqh;
+  font: 400 1.15cqw/1.2 var(--font-sans), sans-serif;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: #9a8a72;
+}
+.ai-sheet-title {
+  margin: 0;
+  color: #171b27;
+  font: 700 5cqw/1 Georgia, "Times New Roman", serif;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+.ai-sheet-meta {
+  margin: 1.5cqh 0 0;
+  color: #8a8378;
+  font: italic 400 1.35cqw/1.4 Georgia, "Times New Roman", serif;
+}
+.ai-sheet-media {
+  grid-area: media;
+  margin: 3.2cqh 0 0;
+  padding: 0.7cqw;
+  border: 1px solid #a48c6e;
+  border-radius: 1px;
+  background: #f8f2e9;
+  box-shadow: 0 1px 0 rgba(164, 140, 110, 0.35);
+  transform: translateY(-10px);
+}
+.ai-sheet-media-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 6.8;
+  display: grid;
+  place-items: center;
+  background:
+    repeating-linear-gradient(45deg, #efe6d6 0 12px, #eadfce 12px 24px);
+  color: #b7a488;
+  font: 400 1.15cqw/1 var(--font-sans), sans-serif;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  overflow: hidden;
+}
+.ai-sheet-media.has-image {
+  padding: 0;
+  background: transparent;
+}
+.ai-sheet-media.has-image .ai-sheet-media-frame {
+  aspect-ratio: auto;
+  background: none;
+  color: transparent;
+  display: block;
+  line-height: 0;
+}
+.ai-sheet-media-img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.ai-sheet-lead {
+  grid-area: lead;
+  margin: 3cqh 0 0;
+  color: #55524c;
+  /* Match body size (1.5cqw ≈ 15.8px at 1440 design width). */
+  font: italic 400 1.5cqw/1.72 Georgia, "Times New Roman", serif;
+  text-align: center;
+  text-wrap: pretty;
+}
+.ai-sheet-body {
+  grid-area: body;
+  margin: 2.4cqh 0 0;
+  padding-top: 2.4cqh;
+  border-top: 1px solid rgba(54, 55, 59, 0.1);
+}
+.ai-sheet-body p {
+  margin: 0;
+  color: #000;
+  font: 400 15.8px/1.72 Georgia, "Times New Roman", serif;
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: auto;
+}
+.ai-sheet-body p + p {
+  margin-top: 1.8cqh;
+}
+/* Tab I — portrait image left; frame sized to the image. */
+.ai-sheet-article.is-tab-one {
+  position: relative;
+  /* Image : text = 1 : 0.8 */
+  grid-template-columns: 1fr 0.8fr;
+  grid-template-areas:
+    ". head"
+    "media copy";
+  column-gap: 4.5cqw;
+  align-items: start;
+}
+/* Lead + body column — same height as image frame; body sits on the bottom edge. */
+.ai-sheet-article.is-tab-one .ai-sheet-copy {
+  grid-area: copy;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 477px;
+  min-height: 0;
+  align-self: start;
+  transform: translateY(-21px); /* text column; media is -13px */
+}
+.ai-sheet-article.is-tab-one .ai-sheet-head {
+  text-align: left;
+  transform: none;
+}
+.ai-sheet-article.is-tab-one .ai-sheet-meta {
+  font: 400 1.35cqw/1.4 Georgia, "Times New Roman", serif;
+}
+.ai-sheet-article.is-tab-one .ai-sheet-media {
+  margin: 0;
+  width: 100%;
+  height: auto;
+  align-self: start;
+  /* Match tab II mat frame; rings grow outward so image/box size stay put. */
+  padding: 0;
+  border: 1px solid #a48c6e;
+  border-radius: 14px;
+  background: #f8f2e9;
+  overflow: visible;
+  transform: translateY(-13px); /* was -15px; down 2px more */
+  box-shadow:
+    0 0 0 0.7cqw #f8f2e9,
+    0 0 0 calc(0.7cqw + 1px) #a48c6e,
+    0 1px 0 rgba(164, 140, 110, 0.35),
+    0 3px 10px rgba(70, 55, 35, 0.18),
+    0 10px 22px rgba(70, 55, 35, 0.12);
+}
+.ai-sheet-article.is-tab-one .ai-sheet-media-frame {
+  aspect-ratio: auto;
+  width: 100%;
+  height: 477px;
+  position: relative;
+  border-radius: 13px;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(164, 140, 110, 0.45);
+}
+.ai-sheet-article.is-tab-one .ai-sheet-media-img {
+  display: block;
+  position: absolute;
+  width: 100%;
+  height: 510px;
+  top: -15px;
+  left: 50%;
+  transform: translateX(-50%) scaleX(1.12);
+  object-fit: cover;
+  object-position: center;
+  border-radius: 13px;
+}
+.ai-sheet-article.is-tab-one .ai-sheet-lead {
+  font: 400 1.5cqw/1.72 Georgia, "Times New Roman", serif;
+  /* Previous 48px + another 20px down. */
+  margin: 68px 0 0;
+  text-align: left;
+  transform: translateY(-23px);
+  flex-shrink: 0;
+}
+.ai-sheet-article.is-tab-one .ai-sheet-body {
+  /* Bottom flush with image (same 477px column, shared -18px lift). */
+  margin: 0;
+  margin-top: auto;
+  padding-top: 1.6cqh;
+  flex-shrink: 0;
+}
+.ai-sheet-article.is-tab-one .ai-sheet-body p {
+  font: 400 1.5cqw/2 Georgia, "Times New Roman", serif;
+}
 .ai-works-tab-hits {
   position: absolute;
   inset: 0;

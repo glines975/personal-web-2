@@ -1039,9 +1039,94 @@ const AI_TAB_HITS: { id: AiTabId; top: string; height: string; left: string; wid
   { id: "IV", top: "27.1%", height: "5.6%", left: "90.6%", width: "9%" },
 ];
 
+/** Editable page template content (placeholder copy — swap later). */
+type AiPageContent = {
+  kicker: string;
+  title: string;
+  meta: string;
+  lead: string;
+  body: string[];
+  image?: string;
+};
+
+const AI_PAGE_CONTENT: Record<"I" | "II", AiPageContent> = {
+  I: {
+    kicker: "AI WORKS · 01",
+    title: "轻量小程序",
+    meta: "微信小程序数字化解决方案",
+    image: "/portfolio/ai work/wechat program.png",
+    lead:
+      "一次轻量化数字实践，探索 AI 工具如何重塑小企业技术落地的门槛与路径。",
+    body: [
+      "本项目是针对一家缺乏技术团队与预算的小企业，采用 Cursor 智能 IDE 结合 Claude 模型系列，完全基于微信小程序前端技术栈（WXML + WXSS + JavaScript）完成的数字化实践。数据存储采用小程序本地存储方案，配合微信开放平台接口实现核心功能，以纯前端技术路径快速构建并上线。",
+      "项目将 AI 定位为协作者而非工具：独立负责从需求分析、UI 设计、交互到后台配置的全流程开发，精准定位企业「服务分类不精确」的核心痛点，规划小程序的核心功能与内容架构。上线后通过实际使用反馈持续优化界面与产品陈列，最终商户产品加购率提升 60%，显著拉动企业营收增长。",
+    ],
+  },
+  II: {
+    kicker: "AI WORKS · 02",
+    title: "Noctis",
+    meta: "Ambient Archive — 2026",
+    lead:
+      "An ambient archive that renders dusk as a material, gathering fragments of night into a slowly turning collection.",
+    body: [
+      "Noctis collects the hours between sunset and sleep — soft gradients, distant windows, the grain of low light — and weaves them into a navigable field of images that rewards wandering over searching.",
+      "Where a conventional archive sorts by date, this one sorts by temperature of light. The result is less a catalogue than a place you drift through, arriving always somewhere just past evening, never fully arriving at night.",
+    ],
+  },
+};
+
+/** Beige page content sheet — title, image, intro, body (top to bottom). */
+function AiSheet({ tab }: { tab: "I" | "II" }) {
+  const content = AI_PAGE_CONTENT[tab];
+  return (
+    <article className={`ai-sheet-article${tab === "I" ? " is-tab-one" : ""}`}>
+      <header className="ai-sheet-head">
+        <p className="ai-sheet-kicker">{content.kicker}</p>
+        <h2 className="ai-sheet-title">{content.title}</h2>
+        <p className="ai-sheet-meta">{content.meta}</p>
+      </header>
+      <figure className={`ai-sheet-media${content.image ? " has-image" : ""}`}>
+        <div className="ai-sheet-media-frame">
+          {content.image ? (
+            <img
+              src={content.image}
+              alt=""
+              className="ai-sheet-media-img"
+              draggable={false}
+              decoding="async"
+            />
+          ) : (
+            <span>IMAGE</span>
+          )}
+        </div>
+      </figure>
+      {tab === "I" ? (
+        <div className="ai-sheet-copy">
+          <p className="ai-sheet-lead">{content.lead}</p>
+          <div className="ai-sheet-body">
+            {content.body.map((paragraph, index) => (
+              <p key={`${tab}-${index}`}>{paragraph}</p>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <>
+          <p className="ai-sheet-lead">{content.lead}</p>
+          <div className="ai-sheet-body">
+            {content.body.map((paragraph, index) => (
+              <p key={`${tab}-${index}`}>{paragraph}</p>
+            ))}
+          </div>
+        </>
+      )}
+    </article>
+  );
+}
+
 function AiWorksPage({ close }: { close: () => void }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const pageRef = useRef<HTMLImageElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
   const labelRef = useRef<HTMLImageElement>(null);
   const openAnimRef = useRef<Animation | null>(null);
   const [activeTab, setActiveTab] = useState<AiTabId>("I");
@@ -1052,6 +1137,7 @@ function AiWorksPage({ close }: { close: () => void }) {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) {
       if (pageRef.current) pageRef.current.style.transform = "translate3d(0, 0, 0)";
+      if (sheetRef.current) sheetRef.current.style.transform = "translate3d(0, 0, 0)";
       setFolderOpen(true);
       setTabsReady(true);
       return;
@@ -1079,24 +1165,29 @@ function AiWorksPage({ close }: { close: () => void }) {
       if (!pageImg) return;
 
       const travel = pageImg.getBoundingClientRect().width * 0.86;
+      const sheet = sheetRef.current;
       pageImg.style.willChange = "transform";
       pageImg.style.transform = `translate3d(${-travel}px, 0, 0)`;
+      if (sheet) {
+        sheet.style.willChange = "transform";
+        sheet.style.transform = `translate3d(${-travel}px, 0, 0)`;
+      }
       void pageImg.offsetWidth;
 
       setFolderOpen(true);
 
       openAnimRef.current?.cancel();
-      const anim = pageImg.animate(
-        [
-          { transform: `translate3d(${-travel}px, 0, 0)` },
-          { transform: "translate3d(0, 0, 0)" },
-        ],
-        {
-          duration: 3100,
-          easing: "cubic-bezier(0.22, 0.61, 0.36, 1)",
-          fill: "forwards",
-        },
-      );
+      const keyframes = [
+        { transform: `translate3d(${-travel}px, 0, 0)` },
+        { transform: "translate3d(0, 0, 0)" },
+      ];
+      const timing = {
+        duration: 3100,
+        easing: "cubic-bezier(0.22, 0.61, 0.36, 1)",
+        fill: "forwards" as const,
+      };
+      const anim = pageImg.animate(keyframes, timing);
+      const sheetAnim = sheet?.animate(keyframes, timing);
       openAnimRef.current = anim;
 
       void anim.finished
@@ -1104,7 +1195,12 @@ function AiWorksPage({ close }: { close: () => void }) {
           if (cancelled) return;
           pageImg.style.transform = "translate3d(0, 0, 0)";
           pageImg.style.willChange = "auto";
+          if (sheet) {
+            sheet.style.transform = "translate3d(0, 0, 0)";
+            sheet.style.willChange = "auto";
+          }
           anim.cancel();
+          sheetAnim?.cancel();
           setTabsReady(true);
         })
         .catch(() => undefined);
@@ -1189,6 +1285,11 @@ function AiWorksPage({ close }: { close: () => void }) {
             decoding="async"
             aria-hidden={activeTab !== "II"}
           />
+          <div ref={sheetRef} className="ai-works-sheet" aria-hidden="true">
+            <div className="ai-works-sheet-inner">
+              <AiSheet tab={activeTab === "II" ? "II" : "I"} />
+            </div>
+          </div>
           <img
             ref={labelRef}
             src="/portfolio/ai work/profit2.2.png"
