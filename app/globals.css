@@ -2100,7 +2100,10 @@ button { border: 0; cursor: pointer; }
   flex-shrink: 0;
 }
 .ai-sheet-article.is-tab-one .ai-sheet-body p {
-  font: 400 1.5cqw/2 Georgia, "Times New Roman", serif;
+  font: 300 1.5cqw/2 Georgia, "Times New Roman", serif;
+}
+.ai-sheet-article.is-tab-one .ai-sheet-body .ai-sheet-em {
+  font-weight: 450;
 }
 .ai-works-tab-hits {
   position: absolute;

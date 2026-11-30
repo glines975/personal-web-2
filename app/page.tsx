@@ -1075,6 +1075,20 @@ const AI_PAGE_CONTENT: Record<"I" | "II", AiPageContent> = {
   },
 };
 
+/** Keep 「服务分类不精确」 at weight 450 inside tab I body (rest is 300). */
+function renderAiBodyParagraph(text: string) {
+  const em = "「服务分类不精确」";
+  const at = text.indexOf(em);
+  if (at < 0) return text;
+  return (
+    <>
+      {text.slice(0, at)}
+      <span className="ai-sheet-em">{em}</span>
+      {text.slice(at + em.length)}
+    </>
+  );
+}
+
 /** Beige page content sheet — title, image, intro, body (top to bottom). */
 function AiSheet({ tab }: { tab: "I" | "II" }) {
   const content = AI_PAGE_CONTENT[tab];
@@ -1105,7 +1119,7 @@ function AiSheet({ tab }: { tab: "I" | "II" }) {
           <p className="ai-sheet-lead">{content.lead}</p>
           <div className="ai-sheet-body">
             {content.body.map((paragraph, index) => (
-              <p key={`${tab}-${index}`}>{paragraph}</p>
+              <p key={`${tab}-${index}`}>{renderAiBodyParagraph(paragraph)}</p>
             ))}
           </div>
         </div>
