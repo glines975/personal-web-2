@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 
-type ViewName = "portal" | "map" | "archive" | "about" | "contact";
+type ViewName = "portal" | "map" | "archive" | "about";
 
 type Project = {
   id: string;
@@ -85,97 +85,6 @@ const projects: Project[] = [
   },
 ];
 
-function ParticleField({ calm = false }: { calm?: boolean }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let frame = 0;
-    let width = 0;
-    let height = 0;
-    let pointerX = 0;
-    let pointerY = 0;
-
-    const resize = () => {
-      const ratio = Math.min(window.devicePixelRatio || 1, 2);
-      width = window.innerWidth;
-      height = window.innerHeight;
-      canvas.width = width * ratio;
-      canvas.height = height * ratio;
-      canvas.style.width = `${width}px`;
-      canvas.style.height = `${height}px`;
-      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    };
-    const move = (event: globalThis.PointerEvent) => {
-      pointerX = (event.clientX / width - 0.5) * 18;
-      pointerY = (event.clientY / height - 0.5) * 10;
-    };
-    resize();
-    window.addEventListener("resize", resize);
-    window.addEventListener("pointermove", move, { passive: true });
-
-    const render = (time: number) => {
-      ctx.clearRect(0, 0, width, height);
-      const horizon = height * (calm ? 0.72 : 0.44);
-      const rows = calm ? 16 : 32;
-      const cols = calm ? 36 : 58;
-      ctx.save();
-      ctx.translate(pointerX, pointerY);
-      for (let z = 1; z < rows; z++) {
-        const depth = z / rows;
-        const y = horizon + Math.pow(depth, 1.8) * height * 0.72;
-        const spread = width * (0.18 + depth * 1.15);
-        for (let x = 0; x < cols; x++) {
-          const px = width / 2 - spread / 2 + (x / (cols - 1)) * spread;
-          const wave =
-            Math.sin(x * 0.55 + z * 0.3 + time * 0.00028) * (5 + depth * 10);
-          const alpha = (calm ? 0.08 : 0.11) + depth * (calm ? 0.08 : 0.32);
-          ctx.fillStyle = `rgba(${x % 9 === 0 ? "143,119,181" : "202,203,211"},${alpha})`;
-          ctx.beginPath();
-          ctx.arc(px, y + wave, calm ? 0.55 : 0.75 + depth, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-      if (!calm) {
-        const towers = [
-          [0.34, 0.32, 150],
-          [0.5, 0.22, 245],
-          [0.63, 0.35, 110],
-          [0.76, 0.3, 180],
-        ];
-        towers.forEach(([tx, ty, h], index) => {
-          const baseX = width * tx + pointerX * (index + 1) * 0.1;
-          const baseY = horizon + height * ty;
-          const lines = 10 + index * 3;
-          for (let i = 0; i < lines; i++) {
-            const offset = (i - lines / 2) * 4.5;
-            const flicker = 0.12 + Math.sin(time * 0.001 + i) * 0.045;
-            ctx.strokeStyle = `rgba(${index === 1 ? "149,122,195" : "203,205,215"},${flicker})`;
-            ctx.beginPath();
-            ctx.moveTo(baseX + offset, baseY);
-            ctx.lineTo(baseX + offset * 0.5, baseY - h - Math.sin(i) * 18);
-            ctx.stroke();
-          }
-        });
-      }
-      ctx.restore();
-      if (!reduced) frame = requestAnimationFrame(render);
-    };
-    render(0);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("resize", resize);
-      window.removeEventListener("pointermove", move);
-    };
-  }, [calm]);
-
-  return <canvas ref={canvasRef} className="particle-field" aria-hidden="true" />;
-}
-
 function Hud({
   view,
   portfolioOpen,
@@ -203,9 +112,7 @@ function Hud({
             ? "SECTOR 7–G"
             : view === "about"
               ? "ABOUT"
-              : view === "contact"
-                ? "CONTACT"
-                : "ARCHIVE AR–01"}
+              : "ARCHIVE AR–01"}
       </div>
 
     </header>
@@ -800,7 +707,7 @@ function MapView({
             {mapCastles.map((castle) => (
               <div
                 key={castle.id}
-                className={`castle-float-slot${hoveredCastle === castle.id ? " is-hovered" : ""}`}
+                className={`castle-float-slot${hoveredCastle === castle.id ? " is-hovered" : ""}${castle.id === "castle3" ? " is-muted" : ""}`}
                 style={{
                   ["--castle-ox" as string]: castle.originX,
                   ["--castle-oy" as string]: castle.originY,
@@ -834,9 +741,7 @@ function MapView({
                       ? openPortfolio
                       : castle.id === "castle2"
                         ? () => goTo("about")
-                        : castle.id === "castle3"
-                          ? () => goTo("contact")
-                          : undefined
+                        : undefined
                   }
                   onPointerEnter={() => setHoveredCastle(castle.id)}
                   onPointerLeave={() => setHoveredCastle(null)}
@@ -1582,139 +1487,76 @@ function ArchiveView({ project, close }: { project: Project; close: () => void }
   );
 }
 
+const aboutAssetVersion = "20261203b";
+const aboutLayerSrc = (file: string) =>
+  "/about%20me/" + encodeURIComponent(file) + `?v=${aboutAssetVersion}`;
+
 function AboutView({ close }: { close: () => void }) {
   return (
-    <main className="about-view about-desk">
-      <ParticleField calm />
+    <main className="about-view about-me-bg">
+      {/* z1 底图 · about me bg */}
+      <div className="about-layer about-layer-1" aria-hidden="true">
+        <img src={aboutLayerSrc("about me bg.png")} alt="" draggable={false} />
+      </div>
+      {/* z2 米色页 · ab page（右上飘入） */}
+      <div className="about-layer about-layer-2" aria-hidden="true">
+        <img
+          src={aboutLayerSrc("ab page.png")}
+          alt=""
+          className="about-page-img"
+          draggable={false}
+        />
+      </div>
+      {/* z3 标签 · about me tag */}
+      <div className="about-layer about-layer-3" aria-hidden="true">
+        <img
+          src={aboutLayerSrc("about me tag.png")}
+          alt=""
+          className="about-content-img"
+          draggable={false}
+        />
+      </div>
+      {/* z4 正文 · about me.png */}
+      <div className="about-layer about-layer-4" aria-hidden="true">
+        <img
+          src={aboutLayerSrc("about me.png")}
+          alt=""
+          className="about-content-img"
+          draggable={false}
+        />
+      </div>
+      {/* z5 前景道具 · about me layer */}
+      <div className="about-layer about-layer-5" aria-hidden="true">
+        <img
+          src={aboutLayerSrc("about me layer.png")}
+          alt=""
+          className="about-props-img"
+          draggable={false}
+        />
+      </div>
       <button
         type="button"
-        className="portfolio-mark portfolio-mark-back about-back"
+        className="about-close"
         onClick={close}
         aria-label="返回主页面"
       >
-        <svg viewBox="0 0 52 40" aria-hidden="true">
+        <svg viewBox="0 0 40 40" aria-hidden="true">
           <path
-            d="M42 34 V18 A14 14 0 0 0 28 4 H16"
+            d="M10 10 L30 30"
             fill="none"
             stroke="currentColor"
             strokeWidth="3.4"
             strokeLinecap="round"
-            strokeLinejoin="round"
           />
           <path
-            d="M8 4 L26 -1.2 V9.2 Z"
-            fill="currentColor"
+            d="M30 10 L10 30"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3.4"
+            strokeLinecap="round"
           />
         </svg>
       </button>
-      <div className="desk-scene" aria-hidden="true">
-        <div className="desk-surface wood" />
-        <div className="desk-vignette" />
-        <div className="desk-letter l1"><i className="wax" /></div>
-        <div className="desk-letter l2" />
-        <div className="desk-letter l3"><i className="wax" /></div>
-        <div className="desk-quill" />
-        <div className="desk-ink" />
-      </div>
-      <div className="magic-book is-fixed" role="img" aria-label="about me">
-        <div className="book-spread book-topdown">
-          <div className="book-page book-left">
-            <p className="book-script">
-              Spatial designer &amp; visual director.
-              I build civic rooms, luminous archives
-              and harbor rituals — between
-              Shanghai and London.
-            </p>
-            <p className="book-sign">— Leah</p>
-          </div>
-          <div className="book-page book-right">
-            <p className="book-eyebrow">FIELD NOTES · 2024 — 2026</p>
-            <ul className="book-list sketch">
-              <li><b>2026</b><span>Radiant Spire — cultural / mixed use</span></li>
-              <li><b>2025</b><span>Veil Library — research repository</span></li>
-              <li><b>2024</b><span>Taikoo Wharf — waterfront civic landscape</span></li>
-            </ul>
-            <p className="book-copy dim">Commissions open for 2026 — remote worldwide.</p>
-          </div>
-          <div className="book-spine" />
-          <div className="book-strap" />
-        </div>
-        <div className="book-shadow" />
-      </div>
-    </main>
-  );
-}
-
-function ContactView({ close }: { close: () => void }) {
-  const [form, setForm] = useState({ name: "", email: "", message: "" });
-  const [sent, setSent] = useState(false);
-
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const subject = encodeURIComponent(`[leahverse] ${form.name || "Hello"}`);
-    const body = encodeURIComponent(`${form.message}\n\n— ${form.name}\n${form.email}`);
-    window.location.href = `mailto:hello@leahverse.studio?subject=${subject}&body=${body}`;
-    setSent(true);
-  };
-
-  const field = (key: "name" | "email" | "message") => ({
-    value: form[key],
-    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-      setForm((prev) => ({ ...prev, [key]: e.target.value })),
-  });
-
-  return (
-    <main className="contact-view">
-      <ParticleField calm />
-      <button type="button" className="view-exit" onClick={close} aria-label="返回主页">×</button>
-      <div className="contact-folder">
-        <div className="folder-tab">CONTACT / OPEN CHANNEL</div>
-        <div className="contact-intro">
-          <p className="eyebrow">GET IN TOUCH</p>
-          <h1>Send a<br />Signal</h1>
-          <p>
-            Commissions, collaborations, or simply a hello —
-            the archive is always listening. I reply within two working days.
-          </p>
-        </div>
-        <div className="contact-grid">
-          <form className="contact-form" onSubmit={submit}>
-            <label>
-              <span>NAME</span>
-              <input type="text" required placeholder="How should I call you" {...field("name")} />
-            </label>
-            <label>
-              <span>EMAIL</span>
-              <input type="email" required placeholder="Where the reply goes" {...field("email")} />
-            </label>
-            <label>
-              <span>MESSAGE</span>
-              <textarea required rows={6} placeholder="Tell me about the space you imagine" {...field("message")} />
-            </label>
-            <button type="submit" className="contact-send">
-              <span>{sent ? "OPENED YOUR MAIL APP — PRESS SEND" : "TRANSMIT MESSAGE"}</span>
-              <i>↗</i>
-            </button>
-          </form>
-          <aside className="contact-channels">
-            <p className="section-num">DIRECT CHANNELS</p>
-            <a href="mailto:hello@leahverse.studio" className="channel-row">
-              <b>MAIL</b><span>hello@leahverse.studio</span><i>↗</i>
-            </a>
-            <a href="https://www.instagram.com/" target="_blank" rel="noreferrer" className="channel-row">
-              <b>INSTAGRAM</b><span>@leahverse</span><i>↗</i>
-            </a>
-            <a href="https://www.behance.net/" target="_blank" rel="noreferrer" className="channel-row">
-              <b>BEHANCE</b><span>/leahverse</span><i>↗</i>
-            </a>
-            <div className="contact-note">
-              <p className="section-num">AVAILABILITY</p>
-              <p>Currently accepting spatial design & visual direction commissions for 2026 — remote worldwide, onsite in Shanghai / London.</p>
-            </div>
-          </aside>
-        </div>
-        <div className="record-footer">SIGNAL ENDS · LEAHVERSE · 2026</div>
-      </div>
     </main>
   );
 }
@@ -1767,7 +1609,7 @@ export default function Home() {
         audio.volume = 0.45;
         audio.muted = false;
       }
-    } else if (view === "portal" || view === "about" || view === "contact") {
+    } else if (view === "portal" || view === "about") {
       audio.pause();
     }
   }, [view]);
@@ -1824,7 +1666,6 @@ export default function Home() {
         goTo={goTo}
       />
       {view === "about" && <AboutView close={() => setView("map")} />}
-      {view === "contact" && <ContactView close={() => setView("map")} />}
       <div
         aria-hidden={view !== "map"}
         style={{ display: view === "map" ? undefined : "none" }}
@@ -1847,8 +1688,6 @@ export default function Home() {
           }}
         />
       )}
-      {view === "about" && <AboutView close={() => setView("map")} />}
-      {view === "contact" && <ContactView close={() => setView("map")} />}
       {showPortal && (
         <Portal
           onUnlock={playMusic}

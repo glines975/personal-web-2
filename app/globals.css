@@ -949,6 +949,23 @@ button { border: 0; cursor: pointer; }
   transform: translate3d(0, 12px, 0) scale(1.1);
   filter: brightness(0) invert(1) blur(36px);
 }
+/* Contact castle: keep hotspot/hover, lightly muted. */
+.castle-float-slot.is-muted .castle-float {
+  filter: grayscale(0.55) brightness(0.92);
+  transition: transform .85s cubic-bezier(.16,.8,.18,1),
+    filter .85s ease;
+}
+.castle-float-slot.is-muted .castle-float-glow {
+  opacity: 0.4;
+  filter: brightness(0) invert(1) blur(28px) grayscale(0.35);
+}
+.castle-float-slot.is-muted.is-hovered .castle-float {
+  filter: grayscale(0.45) brightness(0.96);
+}
+.castle-float-slot.is-muted.is-hovered .castle-float-glow {
+  opacity: 0.58;
+  filter: brightness(0) invert(1) blur(36px) grayscale(0.25);
+}
 .map-view.is-deconstructed .castle-float-bob {
   animation-play-state: paused;
 }
@@ -2287,34 +2304,186 @@ button { border: 0; cursor: pointer; }
 .particle-field { position: fixed; inset: 0; z-index: 0; width: 100vw; height: 100vh; pointer-events: none; }
 .about-view {
   min-height: 100vh;
-  height: 100vh;
-  position: relative;
+  height: 100dvh;
+  position: fixed;
+  inset: 0;
   overflow: hidden;
   display: grid;
   place-items: center;
   padding: 0;
-  background: #0d0e14;
+  background: #e9ddc7;
 }
 .about-view .particle-field { opacity: .06; }
 .about-view .view-exit { position: fixed; z-index: 3; }
-/* About Me 全屏平铺底图：图片铺满显示器页面 */
+/* About Me stack — same artboard, centered cover; higher number = higher layer
+   1 bg · 2 ab page · 3 tag · 4 about me.png · 5 props */
 .about-me-bg { background: #e9ddc7; }
-.about-full-bg {
+.about-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.about-layer-1 { z-index: 1; }
+.about-layer-2 { z-index: 2; }
+.about-layer-3 { z-index: 3; }
+.about-layer-4 { z-index: 4; }
+.about-layer-5 { z-index: 5; }
+.about-layer img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  user-select: none;
+  pointer-events: none;
+}
+.about-layer-1 {
+  animation: about-bg-in 1.2s cubic-bezier(.16,.8,.18,1) both;
+}
+.about-layer-2 .about-page-img {
+  transform-origin: center center;
+  animation: about-page-fly-in 1.7s cubic-bezier(.16,.84,.28,1) 0.3s both;
+}
+/* 底图压暗 58% — only on about me bg, never on ab page */
+.about-layer-1::after {
+  content: "";
   position: absolute;
   inset: 0;
   z-index: 1;
-  width: 100vw;
-  height: 100vh;
-  overflow: hidden;
+  background: rgba(0, 0, 0, 0.58);
+  opacity: 0;
+  pointer-events: none;
+  animation: about-dim-in 0.6s ease 3s both;
 }
-.about-full-bg img {
+.about-layer-5 .about-props-img {
+  /* props 压暗 18%；透明中心不挡 page/content */
+  animation:
+    about-props-in 1.3s ease 2s both,
+    about-props-dim 0.6s ease 3s both;
+}
+/*
+  Mask about me.png to ab page’s alpha so the parchment content is fully
+  selected, while dimmed 底图 stays visible around it.
+*/
+.about-layer-4 {
+  -webkit-mask-image: url("/about%20me/ab%20page.png?v=20261203b");
+  mask-image: url("/about%20me/ab%20page.png?v=20261203b");
+  -webkit-mask-size: cover;
+  mask-size: cover;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+/* Content: after 出场, soft fade-in continuing the sequence */
+.about-layer-3 .about-content-img,
+.about-layer-4 .about-content-img {
+  opacity: 0;
+  animation: about-content-fade-in 1.6s ease 3.6s forwards;
+}
+.about-layer-4 .about-content-img {
+  animation-delay: 3.85s;
+}
+@keyframes about-content-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes about-bg-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes about-page-fly-in {
+  from {
+    opacity: 0;
+    transform: translate3d(18vw, -16vh, 0) rotate(7deg) scale(0.92);
+  }
+  62% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+}
+@keyframes about-props-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes about-dim-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes about-props-dim {
+  from { filter: brightness(1); }
+  to { filter: brightness(0.82); } /* 18% black on about me layer */
+}
+@media (prefers-reduced-motion: reduce) {
+  .about-layer-1,
+  .about-layer-2 .about-page-img,
+  .about-layer-3 .about-content-img,
+  .about-layer-4 .about-content-img,
+  .about-layer-5 .about-props-img { animation: none; }
+  .about-layer-1::after {
+    animation: none;
+    opacity: 1;
+  }
+  .about-layer-3 .about-content-img,
+  .about-layer-4 .about-content-img {
+    animation: none;
+    opacity: 1;
+  }
+  .about-layer-5 .about-props-img { filter: brightness(0.82); }
+}
+/* Dark × on the parchment top-right corner — after entrance finishes */
+.about-close {
+  position: absolute;
+  top: calc(14.8% + 5px);
+  right: calc(11.2% - 24px);
+  z-index: 6;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  width: clamp(26px, 2.4vw, 34px);
+  height: clamp(26px, 2.4vw, 34px);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  color: #4a3420;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: auto;
+  /* Same timing as about me.png content fade-in */
+  animation: about-close-in 1.6s ease 3.85s forwards;
+  transition: color 0.2s ease;
+}
+.about-close svg {
+  width: 78%;
+  height: 78%;
   display: block;
-  width: 100vw;
-  height: 100vh;
-  object-fit: cover;
-  object-position: center;
 }
-.about-me-bg .view-exit { z-index: 3; }
+.about-close:hover {
+  color: #2c1d12;
+}
+@keyframes about-close-in {
+  from {
+    opacity: 0;
+    visibility: hidden;
+  }
+  to {
+    opacity: 1;
+    visibility: visible;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .about-close {
+    animation: none;
+    opacity: 1;
+    visibility: visible;
+  }
+}
+.about-me-bg .view-exit { z-index: 6; }
 /* About 桌 + 魔法书场景 */
 .about-desk {
   position: fixed;
@@ -2454,15 +2623,6 @@ button { border: 0; cursor: pointer; }
   z-index: -1;
 }
 /* About Me 返回键：复用作品集页的箭头样式，常驻右上角 */
-.about-view .portfolio-mark-back {
-  opacity: 1;
-  pointer-events: auto;
-  cursor: pointer;
-  top: 16px;
-  right: 16px;
-  z-index: 6;
-  color: #e8dcc4;
-}
 /* About 桌 + 魔法书：书在界面正中，先见封面，1.4s 后翻到中间对页 */
 .about-desk {
   background:
@@ -2644,7 +2804,7 @@ button { border: 0; cursor: pointer; }
   .archive-content { width: calc(100% - 40px); margin: 0 20px; }
   .archive-hero { padding: 15vh 4vw 10vh; }
   .editorial-card { grid-template-columns: 1fr; gap: 20px; }
-  .about-view { padding: 15vh 20px 10vh; }
+  .about-sheet { width: min(88vw, 980px); height: min(62vh, 560px); }
   .record-folder { width: 100%; padding: 50px 28px; }
   .portrait-reveal { position: relative; top: auto; right: auto; margin: 60px auto 0; }
   .record-section, .journey { width: 100%; margin-top: 70px; }
