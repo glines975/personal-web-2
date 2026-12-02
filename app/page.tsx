@@ -1033,11 +1033,14 @@ type AiTabId = "I" | "II" | "III" | "IV";
 
 /** Hit strips over Roman tabs — % of the page sheet (same for I / II). */
 const AI_TAB_HITS: { id: AiTabId; top: string; height: string; left: string; width: string }[] = [
-  { id: "I", top: "6.8%", height: "9.2%", left: "90.6%", width: "9%" },
-  { id: "II", top: "16.6%", height: "5.6%", left: "90.6%", width: "9%" },
-  { id: "III", top: "21.8%", height: "5.6%", left: "90.6%", width: "9%" },
-  { id: "IV", top: "27.1%", height: "5.6%", left: "90.6%", width: "9%" },
+  { id: "I", top: "6.8%", height: "8.2%", left: "81%", width: "9%" },
+  { id: "II", top: "16.8%", height: "8.4%", left: "81%", width: "9%" },
+  { id: "III", top: "27.1%", height: "8.4%", left: "81%", width: "9%" },
+  { id: "IV", top: "37.3%", height: "8.4%", left: "81%", width: "9%" },
 ];
+
+/** Cache-bust when AI Works folder art is re-exported under the same names. */
+const aiWorksAssetVersion = "20261202c";
 
 /** Editable page template content (placeholder copy — swap later). */
 type AiPageContent = {
@@ -1054,7 +1057,7 @@ const AI_PAGE_CONTENT: Record<"I" | "II", AiPageContent> = {
     kicker: "AI WORKS · 01",
     title: "轻量小程序",
     meta: "微信小程序数字化解决方案",
-    image: "/portfolio/ai work/wechat program.png",
+    image: `/portfolio/ai work/wechat program.png?v=${aiWorksAssetVersion}`,
     lead:
       "一次轻量化数字实践，探索 AI 工具如何重塑小企业技术落地的门槛与路径。",
     body: [
@@ -1064,13 +1067,14 @@ const AI_PAGE_CONTENT: Record<"I" | "II", AiPageContent> = {
   },
   II: {
     kicker: "AI WORKS · 02",
-    title: "Noctis",
-    meta: "Ambient Archive — 2026",
+    title: "内容引擎工作流",
+    meta: "公众号智能推文系统",
+    image: `/portfolio/ai work/work flow.png?v=${aiWorksAssetVersion}`,
     lead:
-      "An ambient archive that renders dusk as a material, gathering fragments of night into a slowly turning collection.",
+      "一套模块化智能工作流，将内容生产拆解为可配置、可复用的标准化链路，让机构以零技术门槛持续输出高质感推文，实现从选题到发布的全自动化运转。",
     body: [
-      "Noctis collects the hours between sunset and sleep — soft gradients, distant windows, the grain of low light — and weaves them into a navigable field of images that rewards wandering over searching.",
-      "Where a conventional archive sorts by date, this one sorts by temperature of light. The result is less a catalogue than a place you drift through, arriving always somewhere just past evening, never fully arriving at night.",
+      "本项目基于 Coze 平台为一家内修与心灵培训机构搭建全链路公众号推文工作流。系统以「主题词」为入口，自动触发内容生成引擎：大模型节点负责观点提炼与文案撰写，图像生成节点同步输出氛围视觉，知识库节点实时调用机构自有素材，最终通过公众号发布节点完成一键推送。",
+      "机构运营者可在后台随时切换主题词，AI 即时响应生成多套文案与视觉方案；知识库支持自主填充与动态更新，确保输出内容始终贴合机构最新的教学理念与品牌调性。区别于传统代运营的高依赖、低响应模式，这套系统将内容产能从外部采购转为内部资产沉淀，内容质量与产出频次实现双重可控。系统上线后，公众号活跃度显著提升，有效触达并转化了更广泛的潜在客群。",
     ],
   },
 };
@@ -1094,8 +1098,9 @@ function AiSheet({ tab }: { tab: "I" | "II" }) {
   const content = AI_PAGE_CONTENT[tab];
   return (
     <article className={`ai-sheet-article${tab === "I" ? " is-tab-one" : ""}`}>
+      <p className="ai-sheet-kicker">{content.kicker}</p>
+      <div className="ai-sheet-rule" aria-hidden="true" />
       <header className="ai-sheet-head">
-        <p className="ai-sheet-kicker">{content.kicker}</p>
         <h2 className="ai-sheet-title">{content.title}</h2>
         <p className="ai-sheet-meta">{content.meta}</p>
       </header>
@@ -1223,7 +1228,7 @@ function AiWorksPage({ close }: { close: () => void }) {
     // Warm tab II page (same geometry as I — only tab state differs).
     const preloadII = new Image();
     preloadII.decoding = "async";
-    preloadII.src = "/portfolio/ai work/profit2.3-page.png";
+    preloadII.src = `/portfolio/ai work/profit2.3-page.png?v=${aiWorksAssetVersion}`;
 
     void Promise.all([
       decodeImg(pageRef.current),
@@ -1284,7 +1289,7 @@ function AiWorksPage({ close }: { close: () => void }) {
         <div className={`ai-works-stage${tabsReady ? " is-tabs-ready" : ""}`}>
           <img
             ref={pageRef}
-            src="/portfolio/ai work/profit2.1.png"
+            src={`/portfolio/ai work/profit2.3.png?v=${aiWorksAssetVersion}`}
             alt=""
             className="ai-works-image ai-works-image-page"
             draggable={false}
@@ -1292,7 +1297,7 @@ function AiWorksPage({ close }: { close: () => void }) {
             fetchPriority="high"
           />
           <img
-            src="/portfolio/ai work/profit2.3-page.png"
+            src={`/portfolio/ai work/profit2.3-page.png?v=${aiWorksAssetVersion}`}
             alt=""
             className="ai-works-image ai-works-image-page ai-works-image-page-ii"
             draggable={false}
@@ -1306,7 +1311,7 @@ function AiWorksPage({ close }: { close: () => void }) {
           </div>
           <img
             ref={labelRef}
-            src="/portfolio/ai work/profit2.2.png"
+            src={`/portfolio/ai work/profit2.2.png?v=${aiWorksAssetVersion}`}
             alt=""
             className="ai-works-image ai-works-image-label"
             draggable={false}

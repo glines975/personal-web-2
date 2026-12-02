@@ -1818,15 +1818,15 @@ button { border: 0; cursor: pointer; }
   pointer-events: auto;
 }
 /*
-  Stage is wider than the 3508 artboard so the page sheet (shifted +450px)
+  Stage is wider than the 3508 artboard so the page sheet (shifted +550px)
   keeps its tabs visible. Spine stays sized to the 3508 canvas.
 */
 .ai-works-stage {
   --ai-art-w: 3508;
   --ai-art-h: 3000;
-  --ai-page-shift: 450;
+  --ai-page-shift: 550;
   /* +32px pad so tab shadows aren't clipped by overflow */
-  --ai-stage-w: calc(var(--ai-art-w) + var(--ai-page-shift) + 32); /* 3990 */
+  --ai-stage-w: calc(var(--ai-art-w) + var(--ai-page-shift) + 32); /* 4090 */
   position: relative;
   width: min(100vw, calc(100vh * var(--ai-stage-w) / var(--ai-art-h)));
   height: min(100vh, calc(100vw * var(--ai-art-h) / var(--ai-stage-w)));
@@ -1847,7 +1847,7 @@ button { border: 0; cursor: pointer; }
   -webkit-backface-visibility: hidden;
 }
 /*
-  profit2.1 = page + tabs as one sheet.
+  profit2.3 = beige page + tabs (page I).
   Starts tucked under the spine; WAAPI slides it open.
 */
 .ai-works-image-page {
@@ -1859,8 +1859,8 @@ button { border: 0; cursor: pointer; }
   will-change: transform;
 }
 /*
-  Page I stays as the opaque base so tab swaps never flash the dark bed.
-  Page II only crossfades on top (same geometry; tab state from profit2.3).
+  Page I (profit2.3) stays as the opaque base so tab swaps never flash the dark bed.
+  Page II (profit2.3-page) only crossfades on top — same geometry, tab II selected.
 */
 .ai-works-image-page-ii {
   z-index: 2;
@@ -1902,17 +1902,23 @@ button { border: 0; cursor: pointer; }
   inset: 0;
   display: flex;
   flex-direction: column;
-  padding: 7cqh 12.5% 6cqh 9%;
+  align-items: stretch;
+  /*
+    Center the content block in the beige page (tabs start ~81%).
+    Usable mid = 40.5%; block width 63% → left 9%, right 28%.
+  */
+  padding: 7cqh 28% 6cqh 9%;
   transform: translateY(0);
 }
 .ai-sheet-article {
-  align-self: center;
-  width: min(100%, 63cqw);
+  width: 100%;
   /* Shared floor — calibrated to tab I content span. */
   min-height: 83.11cqh;
   display: grid;
   grid-template-columns: 1fr;
   grid-template-areas:
+    "kicker"
+    "rule"
     "head"
     "media"
     "lead"
@@ -1930,12 +1936,24 @@ button { border: 0; cursor: pointer; }
   grid-area: head;
   text-align: center;
 }
-.ai-sheet-kicker {
-  margin: 0 0 1.4cqh;
+/* Shared top band: kicker left + rule (same as page I). */
+.ai-sheet-article > .ai-sheet-kicker {
+  grid-area: kicker;
+  margin: 0 0 3px;
+  text-align: left;
+  justify-self: start;
   font: 400 1.15cqw/1.2 var(--font-sans), sans-serif;
   letter-spacing: 0.34em;
   text-transform: uppercase;
   color: #9a8a72;
+}
+.ai-sheet-rule {
+  grid-area: rule;
+  width: calc(100% - 110px);
+  height: 1px;
+  margin: 0 0 5px 120px;
+  background: rgba(54, 55, 59, 0.28);
+  pointer-events: none;
 }
 .ai-sheet-title {
   margin: 0;
@@ -1947,7 +1965,7 @@ button { border: 0; cursor: pointer; }
 .ai-sheet-meta {
   margin: 1.5cqh 0 0;
   color: #8a8378;
-  font: italic 400 1.35cqw/1.4 Georgia, "Times New Roman", serif;
+  font: 400 1.35cqw/1.4 Georgia, "Times New Roman", serif;
 }
 .ai-sheet-media {
   grid-area: media;
@@ -1957,7 +1975,7 @@ button { border: 0; cursor: pointer; }
   border-radius: 1px;
   background: #f8f2e9;
   box-shadow: 0 1px 0 rgba(164, 140, 110, 0.35);
-  transform: translateY(-10px);
+  transform: translateY(6px); /* page II: was 3px; down another 3px */
 }
 .ai-sheet-media-frame {
   position: relative;
@@ -1994,9 +2012,21 @@ button { border: 0; cursor: pointer; }
   margin: 3cqh 0 0;
   color: #55524c;
   /* Match body size (1.5cqw ≈ 15.8px at 1440 design width). */
-  font: italic 400 1.5cqw/1.72 Georgia, "Times New Roman", serif;
+  font-style: normal;
+  font-weight: 400;
+  font-size: 1.5cqw;
+  line-height: 1.72;
+  font-family: Georgia, "Times New Roman", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-synthesis: none;
   text-align: center;
   text-wrap: pretty;
+}
+/* Tab II lead — same upright face as body (no italic / no faux-oblique). */
+.ai-sheet-article:not(.is-tab-one) .ai-sheet-lead {
+  font-style: normal !important;
+  font-synthesis: none;
+  font-family: Georgia, "Times New Roman", "PingFang SC", "Microsoft YaHei", sans-serif;
+  transform: translateY(8px);
 }
 .ai-sheet-body {
   grid-area: body;
@@ -2007,7 +2037,7 @@ button { border: 0; cursor: pointer; }
 .ai-sheet-body p {
   margin: 0;
   color: #000;
-  font: 400 15.8px/1.72 Georgia, "Times New Roman", serif;
+  font: 400 1.5cqw/1.72 Georgia, "Times New Roman", serif;
   text-align: justify;
   text-justify: inter-word;
   hyphens: auto;
@@ -2021,10 +2051,48 @@ button { border: 0; cursor: pointer; }
   /* Image : text = 1 : 0.8 */
   grid-template-columns: 1fr 0.8fr;
   grid-template-areas:
-    ". head"
+    "kicker kicker"
+    "rule rule"
+    "media head"
     "media copy";
   column-gap: 4.5cqw;
   align-items: start;
+}
+/* Page I — tuned lift. */
+.ai-sheet-article.is-tab-one > .ai-sheet-kicker {
+  transform: translateY(-15px);
+}
+.ai-sheet-article.is-tab-one .ai-sheet-rule {
+  transform: translateY(-25px);
+}
+/*
+  Page II article is already translateY(-7px); use -8 / -18 so kicker+rule
+  land at the same screen height as page I (-15 / -25).
+*/
+.ai-sheet-article:not(.is-tab-one) > .ai-sheet-kicker {
+  transform: translateY(-8px);
+}
+.ai-sheet-article:not(.is-tab-one) .ai-sheet-rule {
+  transform: translateY(-18px);
+}
+/* Page II media — same mat ring as page I; square corners; softer shadow. */
+.ai-sheet-article:not(.is-tab-one) .ai-sheet-media {
+  padding: 0;
+  border: 1px solid #a48c6e;
+  border-radius: 0;
+  background: #f8f2e9;
+  overflow: visible;
+  box-shadow:
+    0 0 0 0.7cqw #f8f2e9,
+    0 0 0 calc(0.7cqw + 1px) #a48c6e,
+    0 1px 0 rgba(164, 140, 110, 0.22),
+    0 2px 6px rgba(70, 55, 35, 0.1),
+    0 6px 14px rgba(70, 55, 35, 0.06);
+}
+.ai-sheet-article:not(.is-tab-one) .ai-sheet-media-frame {
+  border-radius: 0;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(164, 140, 110, 0.45);
 }
 /* Lead + body column — same height as image frame; body sits on the bottom edge. */
 .ai-sheet-article.is-tab-one .ai-sheet-copy {
@@ -2035,11 +2103,12 @@ button { border: 0; cursor: pointer; }
   height: 477px;
   min-height: 0;
   align-self: start;
-  transform: translateY(-21px); /* text column; media is -13px */
+  /* translateX only — keeps column width / wrapping unchanged */
+  transform: translate(18px, -21px);
 }
 .ai-sheet-article.is-tab-one .ai-sheet-head {
   text-align: left;
-  transform: none;
+  transform: translateX(18px);
 }
 .ai-sheet-article.is-tab-one .ai-sheet-meta {
   font: 400 1.35cqw/1.4 Georgia, "Times New Roman", serif;
@@ -2055,7 +2124,8 @@ button { border: 0; cursor: pointer; }
   border-radius: 14px;
   background: #f8f2e9;
   overflow: visible;
-  transform: translateY(-13px); /* was -15px; down 2px more */
+  /* Stay below kicker + rule; nudge frame + image down 10px. */
+  transform: translateY(10px);
   box-shadow:
     0 0 0 0.7cqw #f8f2e9,
     0 0 0 calc(0.7cqw + 1px) #a48c6e,
@@ -2066,7 +2136,7 @@ button { border: 0; cursor: pointer; }
 .ai-sheet-article.is-tab-one .ai-sheet-media-frame {
   aspect-ratio: auto;
   width: 100%;
-  height: 477px;
+  height: 520px; /* 477→487→500→520; top stretch, bottom fixed */
   position: relative;
   border-radius: 13px;
   overflow: hidden;
@@ -2076,7 +2146,7 @@ button { border: 0; cursor: pointer; }
   display: block;
   position: absolute;
   width: 100%;
-  height: 510px;
+  height: 553px; /* was 510; fill +43 at top with frame */
   top: -15px;
   left: 50%;
   transform: translateX(-50%) scaleX(1.12);
