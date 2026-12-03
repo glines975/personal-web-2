@@ -1003,8 +1003,10 @@ function AiSheet({ tab }: { tab: "I" | "II" }) {
   const content = AI_PAGE_CONTENT[tab];
   return (
     <article className={`ai-sheet-article${tab === "I" ? " is-tab-one" : ""}`}>
-      <p className="ai-sheet-kicker">{content.kicker}</p>
-      <div className="ai-sheet-rule" aria-hidden="true" />
+      <header className="ai-sheet-topband">
+        <p className="ai-sheet-kicker">{content.kicker}</p>
+        <span className="ai-sheet-rule" aria-hidden="true" />
+      </header>
       <header className="ai-sheet-head">
         <h2 className="ai-sheet-title">{content.title}</h2>
         <p className="ai-sheet-meta">{content.meta}</p>

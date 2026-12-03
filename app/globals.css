@@ -1943,32 +1943,40 @@ button { border: 0; cursor: pointer; }
 }
 /* Tab II — raise so content bottom matches tab I. */
 .ai-sheet-article:not(.is-tab-one) {
-  transform: translateY(-0.78cqh);
+  transform: translateY(-7px);
 }
 /* Keep tab II header at the same top as tab I (cancel article lift). */
 .ai-sheet-article:not(.is-tab-one) .ai-sheet-head {
-  transform: translateY(0.78cqh);
+  transform: translateY(7px);
 }
 .ai-sheet-head {
   grid-area: head;
   text-align: center;
 }
-/* Shared top band: kicker left + rule (same as page I). */
-.ai-sheet-article > .ai-sheet-kicker {
+/* Shared top band: kicker left + rule on the SAME line. */
+.ai-sheet-topband {
   grid-area: kicker;
-  margin: 0 0 3px;
+  align-self: start;
+  display: flex;
+  align-items: center;
+  gap: 0.9cqw;
+  width: 100%;
+}
+.ai-sheet-kicker {
+  flex: 0 0 auto;
+  margin: 0;
   text-align: left;
-  justify-self: start;
   font: 400 1.15cqw/1.2 var(--font-sans), sans-serif;
   letter-spacing: 0.34em;
   text-transform: uppercase;
   color: #9a8a72;
 }
 .ai-sheet-rule {
-  grid-area: rule;
-  width: calc(100% - 10.5cqw);
+  /* Reference: rule rides on the label's flex line, so its Y can never drift
+     with grid-row stretch (the bug that dropped it ~40px on page I). */
+  flex: 1 1 auto;
   height: 1px;
-  margin: 0 0 0.56cqh 11.4cqw;
+  margin: 0;
   background: rgba(54, 55, 59, 0.28);
   pointer-events: none;
 }
@@ -1992,7 +2000,7 @@ button { border: 0; cursor: pointer; }
   border-radius: 1px;
   background: #f8f2e9;
   box-shadow: 0 1px 0 rgba(164, 140, 110, 0.35);
-  transform: translateY(0.67cqh); /* page II: was 3px; down another 3px */
+  transform: translateY(6px); /* page II: was 3px; down another 3px */
 }
 .ai-sheet-media-frame {
   position: relative;
@@ -2043,7 +2051,7 @@ button { border: 0; cursor: pointer; }
   font-style: normal !important;
   font-synthesis: none;
   font-family: Georgia, "Times New Roman", "PingFang SC", "Microsoft YaHei", sans-serif;
-  transform: translateY(0.89cqh);
+  transform: translateY(8px);
 }
 .ai-sheet-body {
   grid-area: body;
@@ -2075,22 +2083,16 @@ button { border: 0; cursor: pointer; }
   column-gap: 4.5cqw;
   align-items: start;
 }
-/* Page I — tuned lift (cqh so it scales with the book, not viewport px). */
-.ai-sheet-article.is-tab-one > .ai-sheet-kicker {
-  transform: translateY(-1.67cqh);
-}
-.ai-sheet-article.is-tab-one .ai-sheet-rule {
-  transform: translateY(-2.78cqh);
+/* Page I — lift the whole band (label + rule together). */
+.ai-sheet-article.is-tab-one .ai-sheet-topband {
+  transform: translateY(-15px);
 }
 /*
-  Page II article is already translateY(-0.78cqh); use matching lifts so
-  kicker+rule land at the same screen height as page I.
+  Page II article is already translateY(-7px); lift the band another -8px so it
+  lands at the same screen height as page I (-15 total).
 */
-.ai-sheet-article:not(.is-tab-one) > .ai-sheet-kicker {
-  transform: translateY(-0.89cqh);
-}
-.ai-sheet-article:not(.is-tab-one) .ai-sheet-rule {
-  transform: translateY(-2cqh);
+.ai-sheet-article:not(.is-tab-one) .ai-sheet-topband {
+  transform: translateY(-8px);
 }
 /* Page II media — same mat ring as page I; square corners; softer shadow. */
 .ai-sheet-article:not(.is-tab-one) .ai-sheet-media {
@@ -2117,16 +2119,15 @@ button { border: 0; cursor: pointer; }
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  /* 477/900 — matches media column at the 1440×900 design size */
-  height: 53cqh;
+  height: 477px;
   min-height: 0;
   align-self: start;
-  /* keep column width / wrapping unchanged while nudging with the book */
-  transform: translate(1.71cqw, -2.33cqh);
+  /* translateX only — keeps column width / wrapping unchanged */
+  transform: translate(18px, -21px);
 }
 .ai-sheet-article.is-tab-one .ai-sheet-head {
   text-align: left;
-  transform: translateX(1.71cqw);
+  transform: translateX(18px);
 }
 .ai-sheet-article.is-tab-one .ai-sheet-meta {
   font: 400 1.35cqw/1.4 Georgia, "Times New Roman", serif;
@@ -2142,8 +2143,8 @@ button { border: 0; cursor: pointer; }
   border-radius: 14px;
   background: #f8f2e9;
   overflow: visible;
-  /* Stay below kicker + rule; nudge frame + image down with the book. */
-  transform: translateY(1.11cqh);
+  /* Stay below kicker + rule; nudge frame + image down 10px. */
+  transform: translateY(10px);
   box-shadow:
     0 0 0 0.7cqw #f8f2e9,
     0 0 0 calc(0.7cqw + 1px) #a48c6e,
@@ -2154,8 +2155,7 @@ button { border: 0; cursor: pointer; }
 .ai-sheet-article.is-tab-one .ai-sheet-media-frame {
   aspect-ratio: auto;
   width: 100%;
-  /* 520/900 — scales with stage instead of locking to viewport px */
-  height: 57.78cqh;
+  height: 520px; /* 477→487→500→520; top stretch, bottom fixed */
   position: relative;
   border-radius: 13px;
   overflow: hidden;
@@ -2165,8 +2165,8 @@ button { border: 0; cursor: pointer; }
   display: block;
   position: absolute;
   width: 100%;
-  height: 61.44cqh; /* 553/900 */
-  top: -1.67cqh;
+  height: 553px; /* was 510; fill +43 at top with frame */
+  top: -15px;
   left: 50%;
   transform: translateX(-50%) scaleX(1.12);
   object-fit: cover;
@@ -2175,9 +2175,10 @@ button { border: 0; cursor: pointer; }
 }
 .ai-sheet-article.is-tab-one .ai-sheet-lead {
   font: 400 1.5cqw/1.72 Georgia, "Times New Roman", serif;
-  margin: 7.56cqh 0 0;
+  /* Previous 48px + another 20px down. */
+  margin: 68px 0 0;
   text-align: left;
-  transform: translateY(-2.56cqh);
+  transform: translateY(-23px);
   flex-shrink: 0;
 }
 .ai-sheet-article.is-tab-one .ai-sheet-body {
