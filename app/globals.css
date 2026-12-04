@@ -2062,7 +2062,7 @@ button { border: 0; cursor: pointer; }
 .ai-sheet-body p {
   margin: 0;
   color: #000;
-  font: 400 1.5cqw/1.72 Georgia, "Times New Roman", serif;
+  font: 300 1.5cqw/1.72 Georgia, "Times New Roman", serif;
   text-align: justify;
   text-justify: inter-word;
   hyphens: auto;
@@ -2184,15 +2184,19 @@ button { border: 0; cursor: pointer; }
   /* Previous 48px + another 20px down. */
   margin: 7.5556cqh 0 0;
   text-align: left;
-  transform: translateY(-2.5556cqh);
+  /* Block +20px (2.2222cqh); was -17.7699cqh. */
+  transform: translateY(-15.5477cqh);
   flex-shrink: 0;
 }
 .ai-sheet-article.is-tab-one .ai-sheet-body {
   /* Bottom flush with image (same 477px column, shared -18px lift). */
   margin: 0;
   margin-top: auto;
-  padding-top: 1.6cqh;
+  /* 20px below rule → 2.2222cqh on the sheet. */
+  padding-top: 2.2222cqh;
   flex-shrink: 0;
+  /* Same +20px block shift as lead; was -16.6587cqh. */
+  transform: translateY(-14.4365cqh);
 }
 .ai-sheet-article.is-tab-one .ai-sheet-body p {
   font: 300 1.5cqw/2 Georgia, "Times New Roman", serif;
