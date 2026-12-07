@@ -1565,7 +1565,7 @@ function AboutView({ close }: { close: () => void }) {
       const nh = img.naturalHeight;
       if (!nw || !nh) return;
       try {
-        const max = 640;
+        const max = 560;
         const s = Math.min(1, max / Math.max(nw, nh));
         const cw = Math.max(1, Math.round(nw * s));
         const ch = Math.max(1, Math.round(nh * s));
@@ -1576,29 +1576,54 @@ function AboutView({ close }: { close: () => void }) {
         if (!ctx) return;
         ctx.drawImage(img, 0, 0, cw, ch);
         const { data } = ctx.getImageData(0, 0, cw, ch);
-        let minX = cw;
-        let minY = ch;
-        let maxX = -1;
-        let maxY = -1;
+
+        // The parchment is the large warm, light region. Classify those pixels
+        // then use column/row coverage so stray warm specks don't skew the box.
+        // Works whether ab page.png is a transparent silhouette or an opaque
+        // scene, since only the paper passes the warm + bright test.
+        const col = new Float32Array(cw);
+        const row = new Float32Array(ch);
         for (let y = 0; y < ch; y += 1) {
           for (let x = 0; x < cw; x += 1) {
-            if (data[(y * cw + x) * 4 + 3] > 32) {
-              if (x < minX) minX = x;
-              if (x > maxX) maxX = x;
-              if (y < minY) minY = y;
-              if (y > maxY) maxY = y;
+            const i = (y * cw + x) * 4;
+            const a = data[i + 3];
+            const r = data[i];
+            const g = data[i + 1];
+            const b = data[i + 2];
+            const bright = (r + g + b) / 3;
+            if (a > 100 && bright > 150 && r - b > 16 && g >= b - 12) {
+              col[x] += 1;
+              row[y] += 1;
             }
           }
         }
-        if (maxX > minX && maxY > minY) {
+
+        const colMin = ch * 0.4;
+        const rowMin = cw * 0.4;
+        let minX = -1;
+        let maxX = -1;
+        let minY = -1;
+        let maxY = -1;
+        for (let x = 0; x < cw; x += 1) {
+          if (col[x] >= colMin) {
+            if (minX < 0) minX = x;
+            maxX = x;
+          }
+        }
+        for (let y = 0; y < ch; y += 1) {
+          if (row[y] >= rowMin) {
+            if (minY < 0) minY = y;
+            maxY = y;
+          }
+        }
+
+        if (minX >= 0 && maxX > minX && minY >= 0 && maxY > minY) {
           const nb = {
             x0: minX / cw,
             y0: minY / ch,
             x1: (maxX + 1) / cw,
             y1: (maxY + 1) / ch,
           };
-          // Only trust a real silhouette; a fully-opaque image would map its
-          // corners off-screen under cover, so keep the CSS fallback instead.
           box = nb.x1 - nb.x0 >= 0.99 && nb.y1 - nb.y0 >= 0.99 ? null : nb;
         }
       } catch {
@@ -1632,13 +1657,25 @@ function AboutView({ close }: { close: () => void }) {
       place();
     };
 
-    if (img.complete && img.naturalWidth > 0) {
-      run();
-    } else {
-      img.addEventListener("load", run, { once: true });
-    }
-    window.addEventListener("resize", place);
-    return () => window.removeEventListener("resize", place);
+    const onResize = () => {
+      if (!box) measure();
+      place();
+    };
+
+    let attempts = 0;
+    const ensureReady = () => {
+      if (img.complete && img.naturalWidth > 0) {
+        run();
+      } else if (attempts < 40) {
+        attempts += 1;
+        window.setTimeout(ensureReady, 100);
+      } else {
+        img.addEventListener("load", run, { once: true });
+      }
+    };
+    ensureReady();
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
   }, []);
 
   return (
