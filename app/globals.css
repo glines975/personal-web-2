@@ -2070,7 +2070,7 @@ button { border: 0; cursor: pointer; }
 .ai-sheet-body p + p {
   margin-top: 1.8cqh;
 }
-/* Tab I — portrait image left; frame sized to the image. */
+/* Tab I — two real columns: image | text (no absolute media). */
 .ai-sheet-article.is-tab-one {
   position: relative;
   /* Image : text = 1 : 0.8 */
@@ -2078,10 +2078,11 @@ button { border: 0; cursor: pointer; }
   grid-template-areas:
     "kicker kicker"
     "rule rule"
-    "media head"
-    "media copy";
+    "media textcol";
   column-gap: 4.5cqw;
   align-items: start;
+  /* Keep top rows from absorbing free space when media height changes. */
+  align-content: start;
 }
 /* Page I — lift the whole band (label + rule together). */
 .ai-sheet-article.is-tab-one .ai-sheet-topband {
@@ -2113,16 +2114,28 @@ button { border: 0; cursor: pointer; }
   overflow: hidden;
   box-shadow: inset 0 0 0 1px rgba(164, 140, 110, 0.45);
 }
-/* Lead + body column — same height as image frame; body sits on the bottom edge. */
+/* Text column — independent of image height. */
+.ai-sheet-article.is-tab-one .ai-sheet-textcol {
+  grid-area: textcol;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+  gap: 0;
+  /* Lock column start after align-content:start (paper 900). */
+  transform: translateY(9.4689cqh);
+}
 .ai-sheet-article.is-tab-one .ai-sheet-copy {
-  grid-area: copy;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   height: 53cqh;
   min-height: 0;
-  align-self: start;
-  /* translateX only — keeps column width / wrapping unchanged */
+  /*
+    Visual head→copy gap was ~21.6px, but copy also has translateY(-2.3333cqh),
+    so margin must absorb both (~42.6px).
+  */
+  margin-top: 4.7344cqh;
   transform: translate(1.7104cqw, -2.3333cqh);
 }
 .ai-sheet-article.is-tab-one .ai-sheet-head {
@@ -2139,18 +2152,19 @@ button { border: 0; cursor: pointer; }
   transform: translateY(-9.48cqh);
 }
 .ai-sheet-article.is-tab-one .ai-sheet-media {
+  grid-area: media;
+  position: relative;
   margin: 0;
   width: 100%;
   height: auto;
   align-self: start;
-  /* Match tab II mat frame; rings grow outward so image/box size stay put. */
   padding: 0;
   border: 1px solid #a48c6e;
   border-radius: 14px;
   background: #f8f2e9;
   overflow: visible;
-  /* Stay below kicker + rule; nudge frame + image down with the sheet. */
-  transform: translateY(1.1111cqh);
+  /* Image column is the reference; nudge so img top stays at 144px. */
+  transform: translateY(8.9411cqh);
   box-shadow:
     0 0 0 0.7cqw #f8f2e9,
     0 0 0 calc(0.7cqw + 1px) #a48c6e,
@@ -2161,7 +2175,7 @@ button { border: 0; cursor: pointer; }
 .ai-sheet-article.is-tab-one .ai-sheet-media-frame {
   aspect-ratio: auto;
   width: 100%;
-  height: 57.7778cqh; /* 477→487→500→520; top stretch, bottom fixed */
+  height: 72.2222cqh; /* 650px on 900 paper; top fixed, stretch downward */
   position: relative;
   border-radius: 13px;
   overflow: hidden;
@@ -2170,14 +2184,15 @@ button { border: 0; cursor: pointer; }
 .ai-sheet-article.is-tab-one .ai-sheet-media-img {
   display: block;
   position: absolute;
+  inset: 0;
   width: 100%;
-  height: 61.4444cqh; /* was 510; fill +43 at top with frame */
-  top: -1.6667cqh;
-  left: 50%;
-  transform: translateX(-50%) scaleX(1.12);
+  height: 100%;
   object-fit: cover;
-  object-position: center;
+  object-position: center top;
   border-radius: 13px;
+  /* Zoom to fill frame; extra X stretch clears left/right side bars. */
+  transform: scale(1.2, 1.12);
+  transform-origin: center center;
 }
 .ai-sheet-article.is-tab-one .ai-sheet-lead {
   font: 400 1.5cqw/1.72 Georgia, "Times New Roman", serif;

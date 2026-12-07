@@ -1007,36 +1007,59 @@ function AiSheet({ tab }: { tab: "I" | "II" }) {
         <p className="ai-sheet-kicker">{content.kicker}</p>
         <span className="ai-sheet-rule" aria-hidden="true" />
       </header>
-      <header className="ai-sheet-head">
-        <h2 className="ai-sheet-title">{content.title}</h2>
-        <p className="ai-sheet-meta">{content.meta}</p>
-      </header>
-      <figure className={`ai-sheet-media${content.image ? " has-image" : ""}`}>
-        <div className="ai-sheet-media-frame">
-          {content.image ? (
-            <img
-              src={content.image}
-              alt=""
-              className="ai-sheet-media-img"
-              draggable={false}
-              decoding="async"
-            />
-          ) : (
-            <span>IMAGE</span>
-          )}
-        </div>
-      </figure>
       {tab === "I" ? (
-        <div className="ai-sheet-copy">
-          <p className="ai-sheet-lead">{content.lead}</p>
-          <div className="ai-sheet-body">
-            {content.body.map((paragraph, index) => (
-              <p key={`${tab}-${index}`}>{renderAiBodyParagraph(paragraph)}</p>
-            ))}
+        <>
+          <figure className={`ai-sheet-media${content.image ? " has-image" : ""}`}>
+            <div className="ai-sheet-media-frame">
+              {content.image ? (
+                <img
+                  src={content.image}
+                  alt=""
+                  className="ai-sheet-media-img"
+                  draggable={false}
+                  decoding="async"
+                />
+              ) : (
+                <span>IMAGE</span>
+              )}
+            </div>
+          </figure>
+          <div className="ai-sheet-textcol">
+            <header className="ai-sheet-head">
+              <h2 className="ai-sheet-title">{content.title}</h2>
+              <p className="ai-sheet-meta">{content.meta}</p>
+            </header>
+            <div className="ai-sheet-copy">
+              <p className="ai-sheet-lead">{content.lead}</p>
+              <div className="ai-sheet-body">
+                {content.body.map((paragraph, index) => (
+                  <p key={`${tab}-${index}`}>{renderAiBodyParagraph(paragraph)}</p>
+                ))}
+              </div>
+            </div>
           </div>
-        </div>
+        </>
       ) : (
         <>
+          <header className="ai-sheet-head">
+            <h2 className="ai-sheet-title">{content.title}</h2>
+            <p className="ai-sheet-meta">{content.meta}</p>
+          </header>
+          <figure className={`ai-sheet-media${content.image ? " has-image" : ""}`}>
+            <div className="ai-sheet-media-frame">
+              {content.image ? (
+                <img
+                  src={content.image}
+                  alt=""
+                  className="ai-sheet-media-img"
+                  draggable={false}
+                  decoding="async"
+                />
+              ) : (
+                <span>IMAGE</span>
+              )}
+            </div>
+          </figure>
           <p className="ai-sheet-lead">{content.lead}</p>
           <div className="ai-sheet-body">
             {content.body.map((paragraph, index) => (
