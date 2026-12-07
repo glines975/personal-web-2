@@ -1545,6 +1545,102 @@ const aboutLayerSrc = (file: string) =>
   "/about%20me/" + encodeURIComponent(file) + `?v=${aboutAssetVersion}`;
 
 function AboutView({ close }: { close: () => void }) {
+  const pageImgRef = useRef<HTMLImageElement | null>(null);
+  const closeRef = useRef<HTMLButtonElement | null>(null);
+
+  // Pin the close button to the parchment page's top-right slot so it never
+  // drifts with the viewport. "ab page.png" stores the page silhouette in its
+  // alpha channel, so we measure that box and map it through the image's
+  // object-fit: cover geometry instead of hard-coding viewport percentages.
+  useEffect(() => {
+    const img = pageImgRef.current;
+    const btn = closeRef.current;
+    const layer = img?.parentElement ?? null;
+    if (!img || !btn || !layer) return;
+
+    let box: { x0: number; y0: number; x1: number; y1: number } | null = null;
+
+    const measure = () => {
+      const nw = img.naturalWidth;
+      const nh = img.naturalHeight;
+      if (!nw || !nh) return;
+      try {
+        const max = 640;
+        const s = Math.min(1, max / Math.max(nw, nh));
+        const cw = Math.max(1, Math.round(nw * s));
+        const ch = Math.max(1, Math.round(nh * s));
+        const canvas = document.createElement("canvas");
+        canvas.width = cw;
+        canvas.height = ch;
+        const ctx = canvas.getContext("2d", { willReadFrequently: true });
+        if (!ctx) return;
+        ctx.drawImage(img, 0, 0, cw, ch);
+        const { data } = ctx.getImageData(0, 0, cw, ch);
+        let minX = cw;
+        let minY = ch;
+        let maxX = -1;
+        let maxY = -1;
+        for (let y = 0; y < ch; y += 1) {
+          for (let x = 0; x < cw; x += 1) {
+            if (data[(y * cw + x) * 4 + 3] > 32) {
+              if (x < minX) minX = x;
+              if (x > maxX) maxX = x;
+              if (y < minY) minY = y;
+              if (y > maxY) maxY = y;
+            }
+          }
+        }
+        if (maxX > minX && maxY > minY) {
+          const nb = {
+            x0: minX / cw,
+            y0: minY / ch,
+            x1: (maxX + 1) / cw,
+            y1: (maxY + 1) / ch,
+          };
+          // Only trust a real silhouette; a fully-opaque image would map its
+          // corners off-screen under cover, so keep the CSS fallback instead.
+          box = nb.x1 - nb.x0 >= 0.99 && nb.y1 - nb.y0 >= 0.99 ? null : nb;
+        }
+      } catch {
+        box = null;
+      }
+    };
+
+    const place = () => {
+      const nw = img.naturalWidth;
+      const nh = img.naturalHeight;
+      if (!box || !nw || !nh) return;
+      const rect = layer.getBoundingClientRect();
+      const scale = Math.max(rect.width / nw, rect.height / nh);
+      const rw = nw * scale;
+      const rh = nh * scale;
+      const offsetX = rect.left + (rect.width - rw) / 2;
+      const offsetY = rect.top + (rect.height - rh) / 2;
+      const pageW = (box.x1 - box.x0) * rw;
+      const pageH = (box.y1 - box.y0) * rh;
+      const cornerX = offsetX + box.x1 * rw; // parchment right edge
+      const cornerY = offsetY + box.y0 * rh; // parchment top edge
+      const cx = cornerX - pageW * 0.04;
+      const cy = cornerY + pageH * 0.05;
+      btn.style.left = `${cx - btn.offsetWidth / 2}px`;
+      btn.style.top = `${cy - btn.offsetHeight / 2}px`;
+      btn.style.right = "auto";
+    };
+
+    const run = () => {
+      measure();
+      place();
+    };
+
+    if (img.complete && img.naturalWidth > 0) {
+      run();
+    } else {
+      img.addEventListener("load", run, { once: true });
+    }
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, []);
+
   return (
     <main className="about-view about-me-bg">
       {/* z1 底图 · about me bg */}
@@ -1554,6 +1650,7 @@ function AboutView({ close }: { close: () => void }) {
       {/* z2 米色页 · ab page（右上飘入） */}
       <div className="about-layer about-layer-2" aria-hidden="true">
         <img
+          ref={pageImgRef}
           src={aboutLayerSrc("ab page.png")}
           alt=""
           className="about-page-img"
@@ -1588,6 +1685,7 @@ function AboutView({ close }: { close: () => void }) {
         />
       </div>
       <button
+        ref={closeRef}
         type="button"
         className="about-close"
         onClick={close}

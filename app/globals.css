@@ -2486,8 +2486,8 @@ button { border: 0; cursor: pointer; }
 /* Dark × on the parchment top-right corner — after entrance finishes */
 .about-close {
   position: absolute;
-  /* Center the × on the parchment page's top-right target slot.
-     top/right mark the icon centre; subtract half the button so it truly centres. */
+  /* Fallback only: AboutView pins this to the parchment page's top-right corner
+     in JS (measuring the page silhouette), so it no longer drifts with viewport. */
   top: calc(16.8% - clamp(13px, 1.2vw, 17px));
   right: calc(11.5% - clamp(13px, 1.2vw, 17px));
   z-index: 6;
