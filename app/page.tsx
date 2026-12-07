@@ -1656,14 +1656,12 @@ export default function Home() {
     const audio = audioRef.current;
     if (!audio) return;
     applyMusicRate(audio);
-    if (view === "map" || view === "archive") {
-      // Keep the clock running once it has started.
-      if (!audio.paused) {
-        audio.volume = 0.45;
-        audio.muted = false;
-      }
-    } else if (view === "portal" || view === "about") {
+    if (view === "portal") {
       audio.pause();
+    } else if (!audio.paused) {
+      // Keep the music going once it has started, across map / archive / about.
+      audio.volume = 0.45;
+      audio.muted = false;
     }
   }, [view]);
 
