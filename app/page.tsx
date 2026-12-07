@@ -998,77 +998,87 @@ function renderAiBodyParagraph(text: string) {
   );
 }
 
-/** Beige page content sheet — title, image, intro, body (top to bottom). */
+/** Beige page content sheet — both tabs stay mounted so II media is warm. */
 function AiSheet({ tab }: { tab: "I" | "II" }) {
-  const content = AI_PAGE_CONTENT[tab];
+  const contentI = AI_PAGE_CONTENT.I;
+  const contentII = AI_PAGE_CONTENT.II;
   return (
-    <article className={`ai-sheet-article${tab === "I" ? " is-tab-one" : ""}`}>
-      <header className="ai-sheet-topband">
-        <p className="ai-sheet-kicker">{content.kicker}</p>
-        <span className="ai-sheet-rule" aria-hidden="true" />
-      </header>
-      {tab === "I" ? (
-        <>
-          <figure className={`ai-sheet-media${content.image ? " has-image" : ""}`}>
-            <div className="ai-sheet-media-frame">
-              {content.image ? (
-                <img
-                  src={content.image}
-                  alt=""
-                  className="ai-sheet-media-img"
-                  draggable={false}
-                  decoding="async"
-                />
-              ) : (
-                <span>IMAGE</span>
-              )}
-            </div>
-          </figure>
-          <div className="ai-sheet-textcol">
-            <header className="ai-sheet-head">
-              <h2 className="ai-sheet-title">{content.title}</h2>
-              <p className="ai-sheet-meta">{content.meta}</p>
-            </header>
-            <div className="ai-sheet-copy">
-              <p className="ai-sheet-lead">{content.lead}</p>
-              <div className="ai-sheet-body">
-                {content.body.map((paragraph, index) => (
-                  <p key={`${tab}-${index}`}>{renderAiBodyParagraph(paragraph)}</p>
-                ))}
-              </div>
-            </div>
+    <>
+      <article
+        className={`ai-sheet-article is-tab-one${tab === "I" ? " is-sheet-active" : " is-sheet-idle"}`}
+        aria-hidden={tab !== "I"}
+      >
+        <header className="ai-sheet-topband">
+          <p className="ai-sheet-kicker">{contentI.kicker}</p>
+          <span className="ai-sheet-rule" aria-hidden="true" />
+        </header>
+        <figure className={`ai-sheet-media${contentI.image ? " has-image" : ""}`}>
+          <div className="ai-sheet-media-frame">
+            {contentI.image ? (
+              <img
+                src={contentI.image}
+                alt=""
+                className="ai-sheet-media-img"
+                draggable={false}
+                decoding="async"
+                fetchPriority={tab === "I" ? "high" : "low"}
+              />
+            ) : (
+              <span>IMAGE</span>
+            )}
           </div>
-        </>
-      ) : (
-        <>
+        </figure>
+        <div className="ai-sheet-textcol">
           <header className="ai-sheet-head">
-            <h2 className="ai-sheet-title">{content.title}</h2>
-            <p className="ai-sheet-meta">{content.meta}</p>
+            <h2 className="ai-sheet-title">{contentI.title}</h2>
+            <p className="ai-sheet-meta">{contentI.meta}</p>
           </header>
-          <figure className={`ai-sheet-media${content.image ? " has-image" : ""}`}>
-            <div className="ai-sheet-media-frame">
-              {content.image ? (
-                <img
-                  src={content.image}
-                  alt=""
-                  className="ai-sheet-media-img"
-                  draggable={false}
-                  decoding="async"
-                />
-              ) : (
-                <span>IMAGE</span>
-              )}
+          <div className="ai-sheet-copy">
+            <p className="ai-sheet-lead">{contentI.lead}</p>
+            <div className="ai-sheet-body">
+              {contentI.body.map((paragraph, index) => (
+                <p key={`I-${index}`}>{renderAiBodyParagraph(paragraph)}</p>
+              ))}
             </div>
-          </figure>
-          <p className="ai-sheet-lead">{content.lead}</p>
-          <div className="ai-sheet-body">
-            {content.body.map((paragraph, index) => (
-              <p key={`${tab}-${index}`}>{paragraph}</p>
-            ))}
           </div>
-        </>
-      )}
-    </article>
+        </div>
+      </article>
+      <article
+        className={`ai-sheet-article${tab === "II" ? " is-sheet-active" : " is-sheet-idle"}`}
+        aria-hidden={tab !== "II"}
+      >
+        <header className="ai-sheet-topband">
+          <p className="ai-sheet-kicker">{contentII.kicker}</p>
+          <span className="ai-sheet-rule" aria-hidden="true" />
+        </header>
+        <header className="ai-sheet-head">
+          <h2 className="ai-sheet-title">{contentII.title}</h2>
+          <p className="ai-sheet-meta">{contentII.meta}</p>
+        </header>
+        <figure className={`ai-sheet-media${contentII.image ? " has-image" : ""}`}>
+          <div className="ai-sheet-media-frame">
+            {contentII.image ? (
+              <img
+                src={contentII.image}
+                alt=""
+                className="ai-sheet-media-img"
+                draggable={false}
+                decoding="async"
+                fetchPriority={tab === "II" ? "high" : "low"}
+              />
+            ) : (
+              <span>IMAGE</span>
+            )}
+          </div>
+        </figure>
+        <p className="ai-sheet-lead">{contentII.lead}</p>
+        <div className="ai-sheet-body">
+          {contentII.body.map((paragraph, index) => (
+            <p key={`II-${index}`}>{paragraph}</p>
+          ))}
+        </div>
+      </article>
+    </>
   );
 }
 
@@ -1155,10 +1165,17 @@ function AiWorksPage({ close }: { close: () => void }) {
         .catch(() => undefined);
     };
 
-    // Warm tab II page (same geometry as I — only tab state differs).
+    // Warm tab II page art (open animation) + sheet media (tab switch).
     const preloadII = new Image();
     preloadII.decoding = "async";
     preloadII.src = `/portfolio/ai work/profit2.3-page.png?v=${aiWorksAssetVersion}`;
+    // Don't block the folder-open slide on these — both AiSheet tabs stay mounted.
+    [AI_PAGE_CONTENT.I.image, AI_PAGE_CONTENT.II.image].forEach((src) => {
+      if (!src) return;
+      const warm = new Image();
+      warm.decoding = "async";
+      warm.src = src;
+    });
 
     void Promise.all([
       decodeImg(pageRef.current),
