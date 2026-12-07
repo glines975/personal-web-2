@@ -240,11 +240,11 @@ type FolderTheme = {
 };
 
 /* Root Featured Works — two category folders (1774×887). */
-const categoryAssetVersion = "20261119a";
-const categoryBackdropSrc = `/portfolio/cover/work%20project%20bg.png?v=${categoryAssetVersion}`;
+const categoryAssetVersion = "20261207a";
+const categoryBackdropSrc = `/portfolio/cover/work%20project%20bg.webp?v=${categoryAssetVersion}`;
 const categoryThemes: FolderTheme[] = [
   {
-    src: `/portfolio/cover/work%20project1.png?v=${categoryAssetVersion}`,
+    src: `/portfolio/cover/work%20project1.webp?v=${categoryAssetVersion}`,
     label: "Architectural Works",
     ink: "#4c2b21",
     originX: "30.5%",
@@ -252,7 +252,7 @@ const categoryThemes: FolderTheme[] = [
     hit: { left: "15%", width: "31%" },
   },
   {
-    src: `/portfolio/cover/work%20project2.png?v=${categoryAssetVersion}`,
+    src: `/portfolio/cover/work%20project2.webp?v=${categoryAssetVersion}`,
     label: "AI Works",
     ink: "#2b2218",
     originX: "72%",
@@ -262,39 +262,39 @@ const categoryThemes: FolderTheme[] = [
 ];
 
 /* Level 1 — old overlapping archive rack from /portfolio/cover2. */
-const archiveAssetVersion = "20261119b";
-const archiveBackdropSrc = `/portfolio/cover2/portfolio%20cover6.jpg?v=${archiveAssetVersion}`;
+const archiveAssetVersion = "20261207b";
+const archiveBackdropSrc = `/portfolio/cover2/portfolio%20cover6.webp?v=${archiveAssetVersion}`;
 const archiveThemes: FolderTheme[] = [
   {
-    src: `/portfolio/cover2/profit%20cover1.png?v=${archiveAssetVersion}`,
+    src: `/portfolio/cover2/profit%20cover1.webp?v=${archiveAssetVersion}`,
     label: "Architectural Works",
     ink: "#4c2b21",
     spine: true,
     hit: { left: "0%", width: "19.5%" },
   },
   {
-    src: `/portfolio/cover2/portfolio%20cover2.png?v=${archiveAssetVersion}`,
+    src: `/portfolio/cover2/portfolio%20cover2.webp?v=${archiveAssetVersion}`,
     label: "CLIFF CHURCH",
     ink: "#2b2218",
     projectKey: "cliff-church",
     hit: { left: "19.5%", width: "18.5%" },
   },
   {
-    src: `/portfolio/cover2/portfolio%20cover3.png?v=${archiveAssetVersion}`,
+    src: `/portfolio/cover2/portfolio%20cover3.webp?v=${archiveAssetVersion}`,
     label: "PIT COURTYARD",
     ink: "#2b2218",
     projectKey: "pit-courtyard",
     hit: { left: "38%", width: "19%" },
   },
   {
-    src: `/portfolio/cover2/portfolio%20cover4.png?v=${archiveAssetVersion}`,
+    src: `/portfolio/cover2/portfolio%20cover4.webp?v=${archiveAssetVersion}`,
     label: "TAIKOO WHARF",
     ink: "#1a100c",
     projectKey: "taikoo-wharf",
     hit: { left: "57%", width: "18%" },
   },
   {
-    src: `/portfolio/cover2/portfolio%20cover5.png?v=${archiveAssetVersion}`,
+    src: `/portfolio/cover2/portfolio%20cover5.webp?v=${archiveAssetVersion}`,
     label: "AGING CITY",
     ink: "#1a1c22",
     projectKey: "aging-city",
@@ -386,10 +386,6 @@ function MapView({
     return () => viewport.removeEventListener("wheel", onWheel);
   }, [portfolioOpen]);
 
-  // Warm the cache for the whole portfolio rack + backdrop as soon as the map
-  // mounts. They are <img> tags inside the (hidden) overlay, so without this
-  // a first click on Featured Works opens to blank paper while ~5MB of art
-  // downloads from the CDN.
   useEffect(() => {
     const sync = () => setViewportW(window.innerWidth);
     sync();
@@ -397,27 +393,26 @@ function MapView({
     return () => window.removeEventListener("resize", sync);
   }, []);
 
+  // The category sheets are in the DOM from the start, but the archive rack only
+  // mounts once Architectural Works is opened. Prefetch it (low priority) as
+  // soon as the portfolio opens or the category folder is hovered, so the peel
+  // never waits on the network — without stealing bandwidth from the intro/map
+  // first paint the way the old mount-time prefetch did.
+  const archivePrefetchedRef = useRef(false);
   useEffect(() => {
-    const sources = [
-      categoryBackdropSrc,
-      ...categoryThemes.map((theme) => theme.src),
-      archiveBackdropSrc,
-      ...archiveThemes.map((theme) => theme.src),
-      ...mapCastles.map((castle) => castle.src),
-    ];
-    const images = sources.map((src) => {
+    if (archivePrefetchedRef.current) return;
+    if (!portfolioOpen && !(portfolioLevel === "categories" && hoveredFolder === 0)) {
+      return;
+    }
+    archivePrefetchedRef.current = true;
+    const sources = [archiveBackdropSrc, ...archiveThemes.map((theme) => theme.src)];
+    for (const src of sources) {
       const img = new Image();
       img.decoding = "async";
+      img.setAttribute("fetchpriority", "low");
       img.src = src;
-      return img;
-    });
-    return () => {
-      images.forEach((img) => {
-        img.onload = null;
-        img.onerror = null;
-      });
-    };
-  }, []);
+    }
+  }, [portfolioOpen, portfolioLevel, hoveredFolder]);
 
   const openPortfolio = () => {
     setSelected(null);
@@ -1226,7 +1221,7 @@ function AiWorksPage({ close }: { close: () => void }) {
       </button>
       <div className="ai-works-backdrop" aria-hidden="true">
         <img
-          src="/portfolio/cover2/portfolio cover6.jpg"
+          src={`/portfolio/cover2/portfolio cover6.webp?v=${archiveAssetVersion}`}
           alt=""
           className="ai-works-bg"
           draggable={false}
@@ -1300,6 +1295,9 @@ function AiWorksPage({ close }: { close: () => void }) {
     </div>
   );
 }
+
+/** Project folders ship WebP siblings next to the original PNG/JPG exports. */
+const toWebpSrc = (src: string) => src.replace(/\.(jpe?g|png)$/i, ".webp");
 
 function ArchiveView({ project, close }: { project: Project; close: () => void }) {
   const [phase, setPhase] = useState<"enter" | "shown" | "leave">("enter");
@@ -1494,7 +1492,14 @@ function ArchiveView({ project, close }: { project: Project; close: () => void }
       <div className="archive-shell">
         <article className="archive-card">
           <div className="archive-media">
-            <img src={coverImage} alt={title} className="archive-image" draggable={false} />
+            <img
+              src={toWebpSrc(coverImage)}
+              alt={title}
+              className="archive-image"
+              draggable={false}
+              decoding="async"
+              fetchPriority="high"
+            />
           </div>
 
           <header className="archive-header">
@@ -1513,7 +1518,13 @@ function ArchiveView({ project, close }: { project: Project; close: () => void }
           <section className="archive-gallery" aria-label="项目图片">
             {galleryImages.map((src, index) => (
               <figure key={`${title}-image-${index}`} className="archive-gallery-item">
-                <img src={src} alt={`${title} image ${index + 1}`} draggable={false} />
+                <img
+                  src={toWebpSrc(src)}
+                  alt={`${title} image ${index + 1}`}
+                  loading="lazy"
+                  decoding="async"
+                  draggable={false}
+                />
               </figure>
             ))}
           </section>

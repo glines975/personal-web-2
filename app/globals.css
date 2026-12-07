@@ -2095,6 +2095,16 @@ button { border: 0; cursor: pointer; }
   /* Keep top rows from absorbing free space when media height changes. */
   align-content: start;
 }
+/* Idle sheets must fully leave the flow. This must beat the tab-I
+   `position: relative` above (equal specificity, later in source); otherwise the
+   hidden page-I sheet keeps occupying space and pushes page-II content down. */
+.ai-sheet-article.is-sheet-idle,
+.ai-sheet-article.is-tab-one.is-sheet-idle {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
 /* Page I — lift the whole band (label + rule together). */
 .ai-sheet-article.is-tab-one .ai-sheet-topband {
   transform: translateY(-1.6667cqh);
